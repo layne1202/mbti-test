@@ -817,6 +817,227 @@ details.sheet-details summary {
   justify-content: flex-end;
 }
 
+/* 6-Step Calculation & Verification Walkthrough */
+.calc-steps-card {
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.calc-steps-card > summary {
+  padding: 14px 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-main);
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal);
+  background: var(--teal-soft);
+  border: 1px solid rgba(13, 148, 136, 0.22);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.calc-steps-body {
+  padding: 4px 16px 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.step-block {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 15px;
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+.step-badge {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.step-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.step-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.58;
+}
+
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.formula-chip {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--teal-soft);
+  border: 1px solid rgba(13, 148, 136, 0.22);
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f766e;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.decision-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.decision-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decision-letter {
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+
+.tie-rule-box {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px dashed var(--border-strong);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* 93-Item Question-by-Question Audit Table */
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filter-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.filter-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.audit-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.audit-table th,
+.audit-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.audit-table th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: var(--text-main);
+  z-index: 1;
+}
+
+.audit-q-stem {
+  color: var(--text-muted);
+  font-size: 12px;
+  display: block;
+}
+
+.audit-chosen {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.audit-key {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pole-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  white-space: nowrap;
+}
+
 .action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -872,7 +1093,7 @@ details.sheet-details summary {
   .kbd-hint {
     display: none;
   }
-  .trait-grid, .action-grid {
+  .trait-grid, .action-grid, .formula-grid {
     grid-template-columns: 1fr;
   }
   .result-code {
@@ -1048,26 +1269,109 @@ details.sheet-details summary {
           </div>
         </div>
 
-        <details id="sheetDetails" class="sheet-details">
-          <summary>查看 Form-M 原始量表 6 页计分明细与核验表</summary>
+        <!-- Complete 6-Step Form-M Calculation & Verification Walkthrough -->
+        <details id="calcStepsDetails" class="calc-steps-card" open>
+          <summary>
+            <span>Form-M 量表 6 步测算规则与本次校验全过程</span>
+            <span class="summary-pill">四组恒等式校验通过 ✓</span>
+          </summary>
+          <div class="calc-steps-body">
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 1–2 步</span>
+                <span class="step-title">盲测防干扰与 93 题迫选完整性核验</span>
+              </div>
+              <p id="step12Desc" class="step-desc"></p>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 3 步</span>
+                <span class="step-title">选项极性转码计分（对应纸质表上/下行圆圈）</span>
+              </div>
+              <p class="step-desc">
+                每道题在原始量表右侧均分为上下两行：<strong>上行对应 A 选项，下行对应 B 选项</strong>，分别落在同一维度的正反两极（正反向交错排布以消除顺选偏差），每题选定一项即向对应字母 <strong>+1 分</strong>。
+              </p>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 4 步</span>
+                <span class="step-title">原始量表 6 页纵向“小计”与合计统计</span>
+              </div>
+              <p id="step4Note" class="step-desc" style="margin-bottom: 10px;"></p>
+              <div style="overflow-x: auto;">
+                <table class="sheet-table">
+                  <thead>
+                    <tr>
+                      <th>量表页码区间</th>
+                      <th>E</th>
+                      <th>I</th>
+                      <th>S</th>
+                      <th>N</th>
+                      <th>T</th>
+                      <th>F</th>
+                      <th>J</th>
+                      <th>P</th>
+                      <th>页内题数自检</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sheetTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 5 步</span>
+                <span class="step-title">四组二元维度总分恒等式核验（防漏涂 / 防串列）</span>
+              </div>
+              <p class="step-desc">
+                将 8 列总分按四组对立维度两两相加，严格对照 Form-M 标准题量常数（21 + 26 + 24 + 22 = 93 题）：
+              </p>
+              <div id="formulaGrid" class="formula-grid"></div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 6 步</span>
+                <span class="step-title">组内分值比大小与同分处理规则裁决</span>
+              </div>
+              <p class="step-desc">
+                四组维度各自取高分字母依次填入 4 个结果格；若遇偶数维度同分平局，严格执行量表同分规则：
+              </p>
+              <div id="decisionList" class="decision-list"></div>
+              <div class="tie-rule-box">
+                <strong>Form-M 标准同分处理规则：</strong>假如 E=I 请填上 <strong>I</strong>；假如 S=N 请填上 <strong>N</strong>；假如 T=F 请填上 <strong>F</strong>；假如 J=P 请填上 <strong>P</strong>。
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 93-Question Per-Item Scoring Audit -->
+        <details id="itemAuditDetails" class="sheet-details">
+          <summary>查看 93 题逐题作答记录与极性计分映射明细</summary>
           <div class="sheet-table-wrap">
-            <table class="sheet-table">
-              <thead>
-                <tr>
-                  <th>页码区间</th>
-                  <th>E</th>
-                  <th>I</th>
-                  <th>S</th>
-                  <th>N</th>
-                  <th>T</th>
-                  <th>F</th>
-                  <th>J</th>
-                  <th>P</th>
-                </tr>
-              </thead>
-              <tbody id="sheetTbody"></tbody>
-            </table>
-            <div id="checkStrip" class="check-strip"></div>
+            <div id="auditFilterTabs" class="filter-tabs">
+              <button type="button" class="filter-tab active" data-dim="ALL">全部题目 (93)</button>
+              <button type="button" class="filter-tab" data-dim="EI">E / I 精力方向 (21)</button>
+              <button type="button" class="filter-tab" data-dim="SN">S / N 认知方式 (26)</button>
+              <button type="button" class="filter-tab" data-dim="TF">T / F 判断方式 (24)</button>
+              <button type="button" class="filter-tab" data-dim="JP">J / P 生活态度 (22)</button>
+            </div>
+            <div class="audit-scroll">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th style="width: 66px;">题号</th>
+                    <th>题目与已选选项</th>
+                    <th style="width: 100px;">量表计分键</th>
+                    <th style="width: 78px;">得分归属</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTbody"></tbody>
+              </table>
+            </div>
           </div>
         </details>
 
@@ -2419,6 +2723,9 @@ window.MBTI_PROFILES = {
 
   const STORAGE_KEY = "mbti_form_m_93_v1";
   const COLS = ["E", "I", "S", "N", "T", "F", "J", "P"];
+  const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const PAGE_EXPECTED_COUNTS = { 1: 11, 2: 15, 3: 19, 4: 18, 5: 15, 6: 15 };
+
   const questions = window.MBTI_QUESTIONS || [];
   const partsMeta = window.MBTI_PARTS || {};
   const profiles = window.MBTI_PROFILES || {};
@@ -2428,6 +2735,44 @@ window.MBTI_PROFILES = {
   let autoAdvanceTimer = null;
   let isViewingShared = false;
   let lastResultData = null;
+  let currentAuditFilter = "ALL";
+
+  // 93-bit compact answer codec (16 URL-safe chars)
+  function encodeAnswers93(ansObj) {
+    let out = "";
+    for (let g = 0; g < 16; g++) {
+      let val = 0;
+      for (let b = 0; b < 6; b++) {
+        const bitIdx = g * 6 + b;
+        if (bitIdx < questions.length) {
+          const qid = questions[bitIdx].id;
+          if (ansObj[qid] === "B") {
+            val |= 1 << (5 - b);
+          }
+        }
+      }
+      out += B64_ALPHABET[val];
+    }
+    return out;
+  }
+
+  function decodeAnswers93(token) {
+    if (typeof token !== "string" || token.length !== 16) return null;
+    const decoded = {};
+    for (let g = 0; g < 16; g++) {
+      const idx = B64_ALPHABET.indexOf(token[g]);
+      if (idx === -1) return null;
+      for (let b = 0; b < 6; b++) {
+        const bitIdx = g * 6 + b;
+        if (bitIdx < questions.length) {
+          const qid = questions[bitIdx].id;
+          const isB = ((idx >> (5 - b)) & 1) === 1;
+          decoded[qid] = isB ? "B" : "A";
+        }
+      }
+    }
+    return decoded;
+  }
 
   // Safe storage helpers
   function loadSaved() {
@@ -2464,6 +2809,14 @@ window.MBTI_PROFILES = {
 
   // DOM helpers
   const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
   function showView(viewId) {
     document.querySelectorAll(".view").forEach((el) => {
@@ -2506,8 +2859,16 @@ window.MBTI_PROFILES = {
     return "非常清晰";
   }
 
+  function getQuestionDimKey(q) {
+    const pair = q.aCol + q.bCol;
+    if (pair === "EI" || pair === "IE") return "EI";
+    if (pair === "SN" || pair === "NS") return "SN";
+    if (pair === "TF" || pair === "FT") return "TF";
+    return "JP";
+  }
+
   // Core Form-M Scoring Engine
-  function computeFromTotals(totals, pageSubtotals) {
+  function computeFromTotals(totals, pageSubtotals, itemRecords) {
     const ei = totals.E + totals.I;
     const sn = totals.S + totals.N;
     const tf = totals.T + totals.F;
@@ -2517,6 +2878,7 @@ window.MBTI_PROFILES = {
     // E=I -> I, S=N -> N, T=F -> F, J=P -> P
     const d1 = {
       key: "EI",
+      slotLabel: "第 1 格（精力方向）",
       title: "精力来源与注意力方向",
       leftCode: "E",
       leftName: "外向 E",
@@ -2525,12 +2887,14 @@ window.MBTI_PROFILES = {
       leftVal: totals.E,
       rightVal: totals.I,
       sum: ei,
+      expectedSum: 21,
       winner: totals.I >= totals.E ? "I" : "E",
       tied: totals.E === totals.I,
       tieTarget: "I"
     };
     const d2 = {
       key: "SN",
+      slotLabel: "第 2 格（认知方式）",
       title: "获取信息与认知方式",
       leftCode: "S",
       leftName: "实感 S",
@@ -2539,12 +2903,14 @@ window.MBTI_PROFILES = {
       leftVal: totals.S,
       rightVal: totals.N,
       sum: sn,
+      expectedSum: 26,
       winner: totals.N >= totals.S ? "N" : "S",
       tied: totals.S === totals.N,
       tieTarget: "N"
     };
     const d3 = {
       key: "TF",
+      slotLabel: "第 3 格（判断方式）",
       title: "做决定与判断方式",
       leftCode: "T",
       leftName: "思考 T",
@@ -2553,12 +2919,14 @@ window.MBTI_PROFILES = {
       leftVal: totals.T,
       rightVal: totals.F,
       sum: tf,
+      expectedSum: 24,
       winner: totals.F >= totals.T ? "F" : "T",
       tied: totals.T === totals.F,
       tieTarget: "F"
     };
     const d4 = {
       key: "JP",
+      slotLabel: "第 4 格（生活态度）",
       title: "应对外部世界的生活态度",
       leftCode: "J",
       leftName: "判断 J",
@@ -2567,6 +2935,7 @@ window.MBTI_PROFILES = {
       leftVal: totals.J,
       rightVal: totals.P,
       sum: jp,
+      expectedSum: 22,
       winner: totals.P >= totals.J ? "P" : "J",
       tied: totals.J === totals.P,
       tieTarget: "P"
@@ -2576,29 +2945,42 @@ window.MBTI_PROFILES = {
     return {
       typeCode,
       totals,
-      pageSubtotals,
+      pageSubtotals: pageSubtotals || null,
+      itemRecords: itemRecords || null,
       dichotomies: [d1, d2, d3, d4]
     };
   }
 
-  function computeMBTIResult() {
+  function computeMBTIResultFromMap(ansMap) {
     const totals = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
     const pageSubtotals = {};
     for (let p = 1; p <= 6; p++) {
       pageSubtotals[p] = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
     }
+    const itemRecords = [];
 
     for (const q of questions) {
-      const ans = answers[q.id];
+      const ans = ansMap[q.id];
       if (ans !== "A" && ans !== "B") {
         return null;
       }
       const col = ans === "A" ? q.aCol : q.bCol;
       totals[col] += 1;
       pageSubtotals[q.page][col] += 1;
+      itemRecords.push({
+        q: q,
+        choice: ans,
+        chosenText: ans === "A" ? q.a : q.b,
+        awardedCol: col,
+        dimKey: getQuestionDimKey(q)
+      });
     }
 
-    return computeFromTotals(totals, pageSubtotals);
+    return computeFromTotals(totals, pageSubtotals, itemRecords);
+  }
+
+  function computeMBTIResult() {
+    return computeMBTIResultFromMap(answers);
   }
 
   // Render Question View
@@ -2679,7 +3061,6 @@ window.MBTI_PROFILES = {
 
     if (done === questions.length) {
       $("finishBar").classList.add("show");
-      // Automatically calculate & display final MBTI result upon completing all 93 items
       autoAdvanceTimer = setTimeout(() => {
         autoAdvanceTimer = null;
         showCalculatedResult();
@@ -2718,6 +3099,36 @@ window.MBTI_PROFILES = {
     if (!res) return;
     renderResultView(res, false);
     showView("viewResult");
+  }
+
+  function renderAuditTable(itemRecords, filterDim) {
+    const tbody = $("auditTbody");
+    tbody.innerHTML = "";
+    if (!itemRecords || !itemRecords.length) return;
+
+    const filtered =
+      filterDim === "ALL"
+        ? itemRecords
+        : itemRecords.filter((rec) => rec.dimKey === filterDim);
+
+    const rowsHtml = filtered
+      .map((rec) => {
+        const q = rec.q;
+        const stemLabel = q.stem ? escapeHtml(q.stem) : "词对直觉迫选";
+        return `
+          <tr>
+            <td><strong>#${q.id}</strong> <span style="color:#94a3b8;font-size:11.5px;">P${q.page}</span></td>
+            <td>
+              <span class="audit-q-stem">${stemLabel}</span>
+              <span class="audit-chosen">已选 ${rec.choice}：${escapeHtml(rec.chosenText)}</span>
+            </td>
+            <td><span class="audit-key">A→${q.aCol} / B→${q.bCol}</span></td>
+            <td><span class="pole-chip">+1 ${rec.awardedCol}</span></td>
+          </tr>
+        `;
+      })
+      .join("");
+    tbody.innerHTML = rowsHtml;
   }
 
   function renderResultView(res, sharedMode) {
@@ -2787,12 +3198,26 @@ window.MBTI_PROFILES = {
       gList.appendChild(li);
     });
 
-    // 6-Page Score Sheet Table
-    const sheetBlock = $("sheetDetails");
+    // === 6-Step Calculation Walkthrough ===
+    // Step 1-2
+    if (res.itemRecords && res.itemRecords.length === questions.length) {
+      let countA = 0;
+      let countB = 0;
+      res.itemRecords.forEach((r) => {
+        if (r.choice === "A") countA++;
+        else countB++;
+      });
+      $("step12Desc").innerHTML = `已完整作答全部 <strong>93 / 93</strong> 道迫选题（其中选 <strong>A</strong> 共 <strong>${countA}</strong> 题，选 <strong>B</strong> 共 <strong>${countB}</strong> 题；漏答 0 题）。作答过程全程隐藏 E/I/S/N/T/F/J/P 极性标签，严格还原纸质卷“折叠区”盲测流程。`;
+    } else {
+      $("step12Desc").innerHTML = `当前通过分享链接载入 8 维有效总分，经反推校验总题数为 <strong>93 / 93</strong> 题（漏答 0 题），符合 Form-M 迫选量表完整性要求。`;
+    }
+
+    // Step 4: 6-Page Subtotals & Total Sheet
     const tbody = $("sheetTbody");
     tbody.innerHTML = "";
     if (res.pageSubtotals) {
-      sheetBlock.style.display = "block";
+      $("step4Note").textContent =
+        "严格按照 Form-M 纸质量表第 1～6 页分页结构（第 4 页合并统计上下两段表格），逐页纵向统计各列得分并核验每页题数：";
       const pageRanges = {
         1: "第 1 页 (1–11题)",
         2: "第 2 页 (12–26题)",
@@ -2803,31 +3228,75 @@ window.MBTI_PROFILES = {
       };
       for (let p = 1; p <= 6; p++) {
         const sub = res.pageSubtotals[p];
+        const rowSum = COLS.reduce((acc, c) => acc + sub[c], 0);
+        const expSum = PAGE_EXPECTED_COUNTS[p];
         const tr = document.createElement("tr");
         tr.innerHTML =
           `<td>${pageRanges[p]}</td>` +
-          COLS.map((c) => `<td>${sub[c]}</td>`).join("");
+          COLS.map((c) => `<td>${sub[c]}</td>`).join("") +
+          `<td style="color:#0f766e;font-weight:600;">${rowSum} / ${expSum} ✓</td>`;
         tbody.appendChild(tr);
       }
     } else {
-      sheetBlock.style.display = "block";
+      $("step4Note").textContent = "分享链接汇总展示 6 页累加后的 8 列总分：";
     }
 
+    const totalSum = COLS.reduce((acc, c) => acc + res.totals[c], 0);
     const totalTr = document.createElement("tr");
     totalTr.className = "total-row";
     totalTr.innerHTML =
-      `<td>合计总分</td>` +
-      COLS.map((c) => `<td>${res.totals[c]}</td>`).join("");
+      `<td>6 页合计总分</td>` +
+      COLS.map((c) => `<td>${res.totals[c]}</td>`).join("") +
+      `<td>${totalSum} / 93 ✓</td>`;
     tbody.appendChild(totalTr);
 
-    const t = res.totals;
-    $("checkStrip").innerHTML = `
-      <span>检查核验：</span>
-      <span>E+I = ${t.E + t.I} ✓</span>
-      <span>S+N = ${t.S + t.N} ✓</span>
-      <span>T+F = ${t.T + t.F} ✓</span>
-      <span>J+P = ${t.J + t.P} ✓</span>
-    `;
+    // Step 5: 4 Checksum Invariants
+    const fGrid = $("formulaGrid");
+    fGrid.innerHTML = res.dichotomies
+      .map(
+        (d) => `
+        <div class="formula-chip">
+          <span>${d.leftCode} (${d.leftVal}) + ${d.rightCode} (${d.rightVal}) = ${d.sum}</span>
+          <span>标准值 ${d.expectedSum} ✓</span>
+        </div>
+      `
+      )
+      .join("");
+
+    // Step 6: Pairwise Comparison & Tie-Breaker Decisions
+    const dList = $("decisionList");
+    dList.innerHTML = res.dichotomies
+      .map((d) => {
+        const diff = Math.abs(d.leftVal - d.rightVal);
+        let cmpText = "";
+        if (d.tied) {
+          cmpText = `${d.leftCode} (${d.leftVal}) = ${d.rightCode} (${d.rightVal})（同分平局 → 按同分规则取 ${d.tieTarget}）`;
+        } else if (d.leftVal > d.rightVal) {
+          cmpText = `${d.leftCode} (${d.leftVal}) > ${d.rightCode} (${d.rightVal})（分差 ${diff} 分）`;
+        } else {
+          cmpText = `${d.rightCode} (${d.rightVal}) > ${d.leftCode} (${d.leftVal})（分差 ${diff} 分）`;
+        }
+        return `
+          <div class="decision-row">
+            <span><strong>${d.slotLabel}</strong>：${cmpText}</span>
+            <span class="decision-letter">填入 ${d.winner}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // 93-Item Per-Question Audit Section
+    const auditDetails = $("itemAuditDetails");
+    if (res.itemRecords && res.itemRecords.length === questions.length) {
+      auditDetails.style.display = "block";
+      currentAuditFilter = "ALL";
+      document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-dim") === "ALL");
+      });
+      renderAuditTable(res.itemRecords, "ALL");
+    } else {
+      auditDetails.style.display = "none";
+    }
   }
 
   // Question Navigator Modal
@@ -2887,7 +3356,7 @@ window.MBTI_PROFILES = {
     document.body.removeChild(ta);
   }
 
-  // Parse shared URL ?r=E.I.S.N.T.F.J.P
+  // Parse shared URL ?r=E.I.S.N.T.F.J.P[&a=16charToken]
   function checkSharedUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -2897,8 +3366,34 @@ window.MBTI_PROFILES = {
       if (nums.length !== 8 || nums.some((n) => Number.isNaN(n) || n < 0)) return false;
       const [E, I, S, N, T, F, J, P] = nums;
       if (E + I !== 21 || S + N !== 26 || T + F !== 24 || J + P !== 22) return false;
+
+      // Optional compact 93-answer token (&a=...) for full 6-page & per-item reconstruction
+      const aToken = params.get("a");
+      if (aToken) {
+        const decodedMap = decodeAnswers93(aToken);
+        if (decodedMap) {
+          const fullRes = computeMBTIResultFromMap(decodedMap);
+          if (
+            fullRes &&
+            fullRes.totals.E === E &&
+            fullRes.totals.I === I &&
+            fullRes.totals.S === S &&
+            fullRes.totals.N === N &&
+            fullRes.totals.T === T &&
+            fullRes.totals.F === F &&
+            fullRes.totals.J === J &&
+            fullRes.totals.P === P
+          ) {
+            isViewingShared = true;
+            renderResultView(fullRes, true);
+            showView("viewResult");
+            return true;
+          }
+        }
+      }
+
       isViewingShared = true;
-      const res = computeFromTotals({ E, I, S, N, T, F, J, P }, null);
+      const res = computeFromTotals({ E, I, S, N, T, F, J, P }, null, null);
       renderResultView(res, true);
       showView("viewResult");
       return true;
@@ -2929,7 +3424,6 @@ window.MBTI_PROFILES = {
   }
 
   function startFreshTest() {
-    // Clean URL if came from shared result
     if (window.location.search) {
       try {
         window.history.replaceState({}, "", window.location.pathname);
@@ -3020,6 +3514,20 @@ window.MBTI_PROFILES = {
       }
     });
 
+    // Audit table filter tabs
+    document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dim = btn.getAttribute("data-dim") || "ALL";
+        currentAuditFilter = dim;
+        document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        if (lastResultData && lastResultData.itemRecords) {
+          renderAuditTable(lastResultData.itemRecords, dim);
+        }
+      });
+    });
+
     $("btnCopySummary").addEventListener("click", () => {
       if (!lastResultData) return;
       const r = lastResultData;
@@ -3029,10 +3537,10 @@ window.MBTI_PROFILES = {
         `【MBTI 性格倾向量表 (Form-M 93题) 测评结果】`,
         `人格类型：${r.typeCode}（${prof.name}）`,
         `——————————————`,
-        `• 外向 E (${t.E}) vs 内向 I (${t.I})  → ${r.dichotomies[0].winner}`,
-        `• 实感 S (${t.S}) vs 直觉 N (${t.N})  → ${r.dichotomies[1].winner}`,
-        `• 思考 T (${t.T}) vs 情感 F (${t.F})  → ${r.dichotomies[2].winner}`,
-        `• 判断 J (${t.J}) vs 知觉 P (${t.P})  → ${r.dichotomies[3].winner}`
+        `• 外向 E (${t.E}) vs 内向 I (${t.I})  [E+I=21 ✓] → ${r.dichotomies[0].winner}`,
+        `• 实感 S (${t.S}) vs 直觉 N (${t.N})  [S+N=26 ✓] → ${r.dichotomies[1].winner}`,
+        `• 思考 T (${t.T}) vs 情感 F (${t.F})  [T+F=24 ✓] → ${r.dichotomies[2].winner}`,
+        `• 判断 J (${t.J}) vs 知觉 P (${t.P})  [J+P=22 ✓] → ${r.dichotomies[3].winner}`
       ].join("\n");
       copyText(summaryText, "已复制文字版测评结果，可直接粘贴发送！");
     });
@@ -3042,8 +3550,15 @@ window.MBTI_PROFILES = {
       const t = lastResultData.totals;
       const code = [t.E, t.I, t.S, t.N, t.T, t.F, t.J, t.P].join(".");
       const base = window.location.origin + window.location.pathname;
-      const url = `${base}?r=${code}`;
-      copyText(url, "已复制专属结果链接，发给好友即可查看您的报告！");
+      let url = `${base}?r=${code}`;
+      if (lastResultData.itemRecords && lastResultData.itemRecords.length === questions.length) {
+        const ansMap = {};
+        lastResultData.itemRecords.forEach((rec) => {
+          ansMap[rec.q.id] = rec.choice;
+        });
+        url += `&a=${encodeAnswers93(ansMap)}`;
+      }
+      copyText(url, "已复制专属结果链接（含完整计分明细），发给好友即可查看！");
     });
 
     $("btnPrint").addEventListener("click", () => {

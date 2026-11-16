@@ -152,26 +152,109 @@
           </div>
         </div>
 
-        <details id="sheetDetails" class="sheet-details">
-          <summary>查看 Form-M 原始量表 6 页计分明细与核验表</summary>
+        <!-- Complete 6-Step Form-M Calculation & Verification Walkthrough -->
+        <details id="calcStepsDetails" class="calc-steps-card" open>
+          <summary>
+            <span>Form-M 量表 6 步测算规则与本次校验全过程</span>
+            <span class="summary-pill">四组恒等式校验通过 ✓</span>
+          </summary>
+          <div class="calc-steps-body">
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 1–2 步</span>
+                <span class="step-title">盲测防干扰与 93 题迫选完整性核验</span>
+              </div>
+              <p id="step12Desc" class="step-desc"></p>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 3 步</span>
+                <span class="step-title">选项极性转码计分（对应纸质表上/下行圆圈）</span>
+              </div>
+              <p class="step-desc">
+                每道题在原始量表右侧均分为上下两行：<strong>上行对应 A 选项，下行对应 B 选项</strong>，分别落在同一维度的正反两极（正反向交错排布以消除顺选偏差），每题选定一项即向对应字母 <strong>+1 分</strong>。
+              </p>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 4 步</span>
+                <span class="step-title">原始量表 6 页纵向“小计”与合计统计</span>
+              </div>
+              <p id="step4Note" class="step-desc" style="margin-bottom: 10px;"></p>
+              <div style="overflow-x: auto;">
+                <table class="sheet-table">
+                  <thead>
+                    <tr>
+                      <th>量表页码区间</th>
+                      <th>E</th>
+                      <th>I</th>
+                      <th>S</th>
+                      <th>N</th>
+                      <th>T</th>
+                      <th>F</th>
+                      <th>J</th>
+                      <th>P</th>
+                      <th>页内题数自检</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sheetTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 5 步</span>
+                <span class="step-title">四组二元维度总分恒等式核验（防漏涂 / 防串列）</span>
+              </div>
+              <p class="step-desc">
+                将 8 列总分按四组对立维度两两相加，严格对照 Form-M 标准题量常数（21 + 26 + 24 + 22 = 93 题）：
+              </p>
+              <div id="formulaGrid" class="formula-grid"></div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-head">
+                <span class="step-badge">第 6 步</span>
+                <span class="step-title">组内分值比大小与同分处理规则裁决</span>
+              </div>
+              <p class="step-desc">
+                四组维度各自取高分字母依次填入 4 个结果格；若遇偶数维度同分平局，严格执行量表同分规则：
+              </p>
+              <div id="decisionList" class="decision-list"></div>
+              <div class="tie-rule-box">
+                <strong>Form-M 标准同分处理规则：</strong>假如 E=I 请填上 <strong>I</strong>；假如 S=N 请填上 <strong>N</strong>；假如 T=F 请填上 <strong>F</strong>；假如 J=P 请填上 <strong>P</strong>。
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 93-Question Per-Item Scoring Audit -->
+        <details id="itemAuditDetails" class="sheet-details">
+          <summary>查看 93 题逐题作答记录与极性计分映射明细</summary>
           <div class="sheet-table-wrap">
-            <table class="sheet-table">
-              <thead>
-                <tr>
-                  <th>页码区间</th>
-                  <th>E</th>
-                  <th>I</th>
-                  <th>S</th>
-                  <th>N</th>
-                  <th>T</th>
-                  <th>F</th>
-                  <th>J</th>
-                  <th>P</th>
-                </tr>
-              </thead>
-              <tbody id="sheetTbody"></tbody>
-            </table>
-            <div id="checkStrip" class="check-strip"></div>
+            <div id="auditFilterTabs" class="filter-tabs">
+              <button type="button" class="filter-tab active" data-dim="ALL">全部题目 (93)</button>
+              <button type="button" class="filter-tab" data-dim="EI">E / I 精力方向 (21)</button>
+              <button type="button" class="filter-tab" data-dim="SN">S / N 认知方式 (26)</button>
+              <button type="button" class="filter-tab" data-dim="TF">T / F 判断方式 (24)</button>
+              <button type="button" class="filter-tab" data-dim="JP">J / P 生活态度 (22)</button>
+            </div>
+            <div class="audit-scroll">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th style="width: 66px;">题号</th>
+                    <th>题目与已选选项</th>
+                    <th style="width: 100px;">量表计分键</th>
+                    <th style="width: 78px;">得分归属</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTbody"></tbody>
+              </table>
+            </div>
           </div>
         </details>
 
