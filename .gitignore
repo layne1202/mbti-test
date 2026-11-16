@@ -1,0 +1,34 @@
+# === OS & Editor ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+~$*
+*.swp
+*.swo
+*.bak
+*.tmp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# === Antigravity Scratch & Temp ===
+.agents/scratch/
+.agent/scratch/
+
+# === Secrets & Credentials ===
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*secret*.json
+*credential*.json
+auth.json
+token.json
+email_config.json

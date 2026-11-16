@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MBTI 性格倾向量表 (Form-M 标准 93 题在线测评)</title>
+  <meta name="description" content="标准 MBTI Form-M 93 题迫选量表在线测评，逐题作答，自动完成维度核验与性格类型解析。" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">M</span>
+        <span>MBTI 性格倾向量表</span>
+      </div>
+      <span class="form-tag">Form-M · 93题标准版</span>
+    </header>
+
+    <!-- View 1: Welcome Screen -->
+    <main id="viewWelcome" class="view active">
+      <section class="card">
+        <div class="hero-badge">专业迫选量表 · 自动计分系统</div>
+        <h1 class="hero-title">探索你的天生性格偏好</h1>
+        <p class="hero-lead">
+          本测评展示的是你部分的天性倾向，而非知识、技能或经验水平。天性没有好坏优劣，只有不同——清楚地了解自己的性格，有助于更好地发挥所长、理解他人差异。
+        </p>
+
+        <div id="resumeBanner" class="resume-banner">
+          <span id="resumeInfo" class="resume-info">检测到上次未完成的进度</span>
+          <div class="resume-actions">
+            <button id="btnResume" type="button" class="btn btn-amber btn-sm">继续作答</button>
+            <button id="btnDiscardResume" type="button" class="btn btn-secondary btn-sm">清空重测</button>
+          </div>
+        </div>
+
+        <div class="guide-list">
+          <div class="guide-item">
+            <span class="guide-num">1</span>
+            <div class="guide-text">
+              <strong>请凭“第一感觉”放松作答</strong>
+              <span>无需过度推敲，按你日常最自然、最真实的反应选择，而非“工作中要求你成为的样子”。</span>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-num">2</span>
+            <div class="guide-text">
+              <strong>共 93 道二选一迫选题（约 10–12 分钟）</strong>
+              <span>包含情境行为题与词语直觉题；全程盲测隐藏计分列，避免主观预设干扰。</span>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-num">3</span>
+            <div class="guide-text">
+              <strong>答完即刻自动测算完整报告</strong>
+              <span>完成第 93 题后系统将严格依据 Form-M 官方计分键与同分规则自动生成四维分值与类型解读。</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnStart" type="button" class="btn btn-primary">
+          开始测试（共 93 题） →
+        </button>
+      </section>
+    </main>
+
+    <!-- View 2: One-by-One Question Screen -->
+    <main id="viewQuiz" class="view">
+      <div class="quiz-meta">
+        <span id="partPill" class="part-pill">第一部分</span>
+        <div class="quiz-meta-right">
+          <span id="counterText" class="counter-text">1 / 93</span>
+          <button id="btnOpenNav" type="button" class="btn btn-secondary btn-sm">题目总览</button>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <section class="card">
+        <div id="partPrompt" class="part-prompt"></div>
+
+        <div id="questionStage" class="question-stage">
+          <span id="qNumBadge" class="q-num-badge">QUESTION 01 / 93</span>
+          <h2 id="qStem" class="q-stem"></h2>
+
+          <div id="optionsWrap" class="options-wrap">
+            <button id="optBtnA" type="button" class="opt-btn">
+              <span class="opt-letter">A</span>
+              <span id="optTextA" class="opt-text"></span>
+            </button>
+            <button id="optBtnB" type="button" class="opt-btn">
+              <span class="opt-letter">B</span>
+              <span id="optTextB" class="opt-text"></span>
+            </button>
+          </div>
+        </div>
+
+        <div id="finishBar" class="finish-bar">
+          <button id="btnFinishNow" type="button" class="btn btn-primary">
+            已完成全部 93 题 · 查看 MBTI 结果 →
+          </button>
+        </div>
+
+        <div class="quiz-nav">
+          <button id="btnPrev" type="button" class="btn btn-ghost">← 上一题</button>
+          <span class="kbd-hint">支持键盘 A / B 键快捷选择，← / → 切换</span>
+          <button id="btnNext" type="button" class="btn btn-ghost">下一题 →</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- View 3: Automatic Result Screen -->
+    <main id="viewResult" class="view">
+      <div id="sharedBanner" class="shared-banner">
+        <span style="font-size: 13.5px; font-weight: 600; color: #3730a3;">
+          您正在查看好友分享的 MBTI (Form-M) 测评报告
+        </span>
+        <button id="btnTakeOwnTest" type="button" class="btn btn-amber btn-sm">
+          我也要测一次（93题） →
+        </button>
+      </div>
+
+      <section class="card">
+        <div class="result-hero">
+          <span id="resGroupPill" class="result-group-pill"></span>
+          <div id="resCode" class="result-code">INTJ</div>
+          <div id="resName" class="result-name"></div>
+          <p id="resTagline" class="result-tagline"></p>
+        </div>
+
+        <div class="section-heading">
+          <span>四维倾向分值与偏好清晰度</span>
+          <button id="btnEditAnswers" type="button" class="btn btn-ghost btn-sm">返回检查答案</button>
+        </div>
+        <div id="dichList" class="dich-list"></div>
+
+        <div class="section-heading">
+          <span>性格画像深度解读</span>
+        </div>
+        <div id="resSummary" class="profile-box"></div>
+
+        <div class="trait-grid">
+          <div class="trait-card">
+            <h4>核心优势与天赋</h4>
+            <ul id="resStrengths"></ul>
+          </div>
+          <div class="trait-card">
+            <h4>潜在盲区与成长建议</h4>
+            <ul id="resGrowth"></ul>
+          </div>
+        </div>
+
+        <details id="sheetDetails" class="sheet-details">
+          <summary>查看 Form-M 原始量表 6 页计分明细与核验表</summary>
+          <div class="sheet-table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th>页码区间</th>
+                  <th>E</th>
+                  <th>I</th>
+                  <th>S</th>
+                  <th>N</th>
+                  <th>T</th>
+                  <th>F</th>
+                  <th>J</th>
+                  <th>P</th>
+                </tr>
+              </thead>
+              <tbody id="sheetTbody"></tbody>
+            </table>
+            <div id="checkStrip" class="check-strip"></div>
+          </div>
+        </details>
+
+        <div class="action-grid">
+          <button id="btnCopySummary" type="button" class="btn btn-primary" style="font-size: 14.5px; padding: 12px 16px;">
+            复制文字版结果（发微信）
+          </button>
+          <button id="btnShareLink" type="button" class="btn btn-secondary">
+            复制专属结果链接
+          </button>
+          <button id="btnPrint" type="button" class="btn btn-secondary">
+            打印 / 保存为 PDF 报告
+          </button>
+          <button id="btnRetake" type="button" class="btn btn-secondary">
+            重新开始测试
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Question Navigator Modal -->
+  <div id="navModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>题目总览（点击题号可直接跳转）</h3>
+        <button id="btnCloseNav" type="button" class="btn btn-ghost btn-sm">关闭 ✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="navGrid" class="nav-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
