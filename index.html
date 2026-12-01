@@ -2,16 +2,26 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MBTI 性格倾向量表 (Form-M 标准 93 题在线测评)</title>
-  <meta name="description" content="标准 MBTI Form-M 93 题迫选量表在线测评，逐题作答，自动完成维度核验与性格类型解析。" />
+  <meta name="description" content="标准 MBTI Form-M 93 题迫选量表在线测评，全程盲测逐题作答，自动完成四维恒等式校验、荣格八维认知功能解析与分享卡片生成。" />
+  <meta name="theme-color" content="#f6f8fc" />
+  <link rel="canonical" href="https://c6si.com/mbti/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://c6si.com/mbti/" />
+  <meta property="og:title" content="MBTI 性格倾向量表 · Form-M 标准 93 题在线测评" />
+  <meta property="og:description" content="免费、无广告、本地运行的 MBTI Form-M 93 题标准迫选量表，支持自动计分校验、荣格认知功能栈与专属分享卡片。" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="MBTI 性格倾向量表 · Form-M 标准 93 题在线测评" />
+  <meta name="twitter:description" content="标准 MBTI Form-M 93 题在线测评，自动完成四维偏好与荣格认知功能解析。" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-mark">M</span>
+        <span class="brand-mark" aria-hidden="true">M</span>
         <span>MBTI 性格倾向量表</span>
       </div>
       <span class="form-tag">Form-M · 93题标准版</span>
@@ -20,13 +30,13 @@
     <!-- View 1: Welcome Screen -->
     <main id="viewWelcome" class="view active">
       <section class="card">
-        <div class="hero-badge">专业迫选量表 · 自动计分系统</div>
+        <div class="hero-badge">专业迫选量表 · 零隐私上传 · 自动计分</div>
         <h1 class="hero-title">探索你的天生性格偏好</h1>
         <p class="hero-lead">
           本测评展示的是你部分的天性倾向，而非知识、技能或经验水平。天性没有好坏优劣，只有不同——清楚地了解自己的性格，有助于更好地发挥所长、理解他人差异。
         </p>
 
-        <div id="resumeBanner" class="resume-banner">
+        <div id="resumeBanner" class="resume-banner" role="region" aria-label="继续未完成的测评">
           <span id="resumeInfo" class="resume-info">检测到上次未完成的进度</span>
           <div class="resume-actions">
             <button id="btnResume" type="button" class="btn btn-amber btn-sm">继续作答</button>
@@ -36,24 +46,24 @@
 
         <div class="guide-list">
           <div class="guide-item">
-            <span class="guide-num">1</span>
+            <span class="guide-num" aria-hidden="true">1</span>
             <div class="guide-text">
               <strong>请凭“第一感觉”放松作答</strong>
               <span>无需过度推敲，按你日常最自然、最真实的反应选择，而非“工作中要求你成为的样子”。</span>
             </div>
           </div>
           <div class="guide-item">
-            <span class="guide-num">2</span>
+            <span class="guide-num" aria-hidden="true">2</span>
             <div class="guide-text">
-              <strong>共 93 道二选一迫选题（约 10–12 分钟）</strong>
-              <span>包含情境行为题与词语直觉题；全程盲测隐藏计分列，避免主观预设干扰。</span>
+              <strong>共 93 道二选一迫选题（约 8–12 分钟）</strong>
+              <span>包含情境行为题与词语直觉题；全程盲测隐藏计分列，作答进度自动保存在本地浏览器。</span>
             </div>
           </div>
           <div class="guide-item">
-            <span class="guide-num">3</span>
+            <span class="guide-num" aria-hidden="true">3</span>
             <div class="guide-text">
-              <strong>答完即刻自动测算完整报告</strong>
-              <span>完成第 93 题后系统将严格依据 Form-M 官方计分键与同分规则自动生成四维分值与类型解读。</span>
+              <strong>答完即刻自动测算完整深度报告</strong>
+              <span>严格依据 Form-M 官方计分键与同分规则生成四维分值、荣格认知功能栈、6 步恒等式核验表及可分享结果卡片。</span>
             </div>
           </div>
         </div>
@@ -69,13 +79,17 @@
       <div class="quiz-meta">
         <span id="partPill" class="part-pill">第一部分</span>
         <div class="quiz-meta-right">
+          <span id="etaText" class="eta-text">约剩 10 分钟</span>
           <span id="counterText" class="counter-text">1 / 93</span>
           <button id="btnOpenNav" type="button" class="btn btn-secondary btn-sm">题目总览</button>
         </div>
       </div>
 
-      <div class="progress-track">
-        <div id="progressFill" class="progress-fill"></div>
+      <div class="progress-wrap">
+        <div class="progress-track" role="progressbar" aria-label="答题完成进度" aria-valuemin="0" aria-valuemax="93" aria-valuenow="0" id="progressBar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <span id="answeredPill" class="answered-pill">已答 0 / 93</span>
       </div>
 
       <section class="card">
@@ -86,11 +100,11 @@
           <h2 id="qStem" class="q-stem"></h2>
 
           <div id="optionsWrap" class="options-wrap">
-            <button id="optBtnA" type="button" class="opt-btn">
+            <button id="optBtnA" type="button" class="opt-btn" aria-pressed="false">
               <span class="opt-letter">A</span>
               <span id="optTextA" class="opt-text"></span>
             </button>
-            <button id="optBtnB" type="button" class="opt-btn">
+            <button id="optBtnB" type="button" class="opt-btn" aria-pressed="false">
               <span class="opt-letter">B</span>
               <span id="optTextB" class="opt-text"></span>
             </button>
@@ -105,7 +119,13 @@
 
         <div class="quiz-nav">
           <button id="btnPrev" type="button" class="btn btn-ghost">← 上一题</button>
-          <span class="kbd-hint">支持键盘 A / B 键快捷选择，← / → 切换</span>
+          <div class="quiz-center-tools">
+            <label class="auto-advance-toggle" title="选择答案后自动跳转到下一题">
+              <input id="chkAutoAdvance" type="checkbox" checked />
+              <span>选后自动跳转</span>
+            </label>
+            <span class="kbd-hint">快捷键：A / B 选答，← / → 切题</span>
+          </div>
           <button id="btnNext" type="button" class="btn btn-ghost">下一题 →</button>
         </div>
       </section>
@@ -114,7 +134,7 @@
     <!-- View 3: Automatic Result Screen -->
     <main id="viewResult" class="view">
       <div id="sharedBanner" class="shared-banner">
-        <span style="font-size: 13.5px; font-weight: 600; color: #3730a3;">
+        <span class="shared-banner-text">
           您正在查看好友分享的 MBTI (Form-M) 测评报告
         </span>
         <button id="btnTakeOwnTest" type="button" class="btn btn-amber btn-sm">
@@ -123,7 +143,7 @@
       </div>
 
       <section class="card">
-        <div class="result-hero">
+        <div id="resultHero" class="result-hero">
           <span id="resGroupPill" class="result-group-pill"></span>
           <div id="resCode" class="result-code">INTJ</div>
           <div id="resName" class="result-name"></div>
@@ -135,6 +155,12 @@
           <button id="btnEditAnswers" type="button" class="btn btn-ghost btn-sm">返回检查答案</button>
         </div>
         <div id="dichList" class="dich-list"></div>
+
+        <div class="section-heading">
+          <span>荣格认知功能栈（主导 → 劣势）</span>
+          <span class="section-sub">Cognitive Stack</span>
+        </div>
+        <div id="cognitiveStack" class="cognitive-grid"></div>
 
         <div class="section-heading">
           <span>性格画像深度解读</span>
@@ -259,7 +285,10 @@
         </details>
 
         <div class="action-grid">
-          <button id="btnCopySummary" type="button" class="btn btn-primary" style="font-size: 14.5px; padding: 12px 16px;">
+          <button id="btnDownloadCard" type="button" class="btn btn-primary action-span-full">
+            保存高清结果卡片（PNG 分享图）
+          </button>
+          <button id="btnCopySummary" type="button" class="btn btn-secondary">
             复制文字版结果（发微信）
           </button>
           <button id="btnShareLink" type="button" class="btn btn-secondary">
@@ -274,22 +303,33 @@
         </div>
       </section>
     </main>
+
+    <footer class="app-footer">
+      <span>MBTI Form-M 93 题标准量表 · 所有作答仅保存在本地浏览器，不上传服务器</span>
+      <a class="footer-home-link" href="/">c6si.com</a>
+    </footer>
   </div>
 
   <!-- Question Navigator Modal -->
-  <div id="navModal" class="modal-backdrop">
+  <div id="navModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="navModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>题目总览（点击题号可直接跳转）</h3>
-        <button id="btnCloseNav" type="button" class="btn btn-ghost btn-sm">关闭 ✕</button>
+        <div>
+          <h3 id="navModalTitle">题目总览</h3>
+          <p id="navSummary" class="modal-subtitle">已答 0 题 · 未答 93 题</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnJumpMissing" type="button" class="btn btn-amber btn-sm">首个未答</button>
+          <button id="btnCloseNav" type="button" class="btn btn-ghost btn-sm">关闭 ✕</button>
+        </div>
       </div>
       <div class="modal-body">
-        <div id="navGrid" class="nav-grid"></div>
+        <div id="navGrid" class="nav-sections"></div>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="app.js"></script>

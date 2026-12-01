@@ -2,9 +2,48 @@
   "use strict";
 
   const STORAGE_KEY = "mbti_form_m_93_v1";
+  const PREFS_KEY = "mbti_form_m_prefs_v1";
   const COLS = ["E", "I", "S", "N", "T", "F", "J", "P"];
   const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const PAGE_EXPECTED_COUNTS = { 1: 11, 2: 15, 3: 19, 4: 18, 5: 15, 6: 15 };
+
+  // Canonical Jungian 4-Function Cognitive Stacks for all 16 MBTI types
+  const COGNITIVE_STACKS = {
+    ISTJ: ["Si", "Te", "Fi", "Ne"],
+    ISFJ: ["Si", "Fe", "Ti", "Ne"],
+    INFJ: ["Ni", "Fe", "Ti", "Se"],
+    INTJ: ["Ni", "Te", "Fi", "Se"],
+    ISTP: ["Ti", "Se", "Ni", "Fe"],
+    ISFP: ["Fi", "Se", "Ni", "Te"],
+    INFP: ["Fi", "Ne", "Si", "Te"],
+    INTP: ["Ti", "Ne", "Si", "Fe"],
+    ESTP: ["Se", "Ti", "Fe", "Ni"],
+    ESFP: ["Se", "Fi", "Te", "Ni"],
+    ENFP: ["Ne", "Fi", "Te", "Si"],
+    ENTP: ["Ne", "Ti", "Fe", "Si"],
+    ESTJ: ["Te", "Si", "Ne", "Fi"],
+    ESFJ: ["Fe", "Si", "Ne", "Ti"],
+    ENFJ: ["Fe", "Ni", "Se", "Ti"],
+    ENTJ: ["Te", "Ni", "Se", "Fi"]
+  };
+
+  const FUNCTION_META = {
+    Ni: { name: "内倾直觉", desc: "聚焦深层规律、远景收敛与本质洞察" },
+    Ne: { name: "外倾直觉", desc: "发散联想可能、跨界连接与创意涌现" },
+    Si: { name: "内倾实感", desc: "沉淀可靠经验、注重秩序与细节比对" },
+    Se: { name: "外倾实感", desc: "敏锐感知当下、临场应变与直接行动" },
+    Ti: { name: "内倾思考", desc: "构建内在逻辑、精确定义与原理推演" },
+    Te: { name: "外倾思考", desc: "统筹外部效率、目标量化与系统执行" },
+    Fi: { name: "内倾情感", desc: "忠于内在价值、真诚共情与意义自洽" },
+    Fe: { name: "外倾情感", desc: "体察集体氛围、促进和谐与人际感召" }
+  };
+
+  const STACK_ROLES = [
+    "① 主导功能",
+    "② 辅助功能",
+    "③ 第三功能",
+    "④ 劣势功能"
+  ];
 
   const questions = window.MBTI_QUESTIONS || [];
   const partsMeta = window.MBTI_PARTS || {};
@@ -13,9 +52,10 @@
   let answers = {}; // { [1..93]: "A" | "B" }
   let currentIndex = 0; // 0..92
   let autoAdvanceTimer = null;
+  let autoAdvanceEnabled = true;
   let isViewingShared = false;
+  let isReviewingMode = false;
   let lastResultData = null;
-  let currentAuditFilter = "ALL";
 
   // 93-bit compact answer codec (16 URL-safe chars)
   function encodeAnswers93(ansObj) {
@@ -87,6 +127,30 @@
     } catch (_) {}
   }
 
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.autoAdvance === "boolean") {
+        autoAdvanceEnabled = parsed.autoAdvance;
+      }
+    } catch (_) {}
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ autoAdvance: autoAdvanceEnabled }));
+    } catch (_) {}
+  }
+
+  function cancelAutoAdvance() {
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+  }
+
   // DOM helpers
   const $ = (id) => document.getElementById(id);
 
@@ -111,7 +175,7 @@
     el.textContent = msg;
     el.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
   function answeredCount() {
@@ -130,13 +194,19 @@
     return -1;
   }
 
-  // Clarity description based on point margin
   function getClarityLabel(diff) {
     if (diff === 0) return "同分持平";
     if (diff <= 3) return "轻微偏好";
     if (diff <= 7) return "中等偏好";
     if (diff <= 13) return "清晰偏好";
     return "非常清晰";
+  }
+
+  function getTemperamentClass(typeCode) {
+    if (typeCode.includes("N") && typeCode.includes("T")) return "group-nt";
+    if (typeCode.includes("N") && typeCode.includes("F")) return "group-nf";
+    if (typeCode.includes("S") && typeCode.includes("J")) return "group-sj";
+    return "group-sp";
   }
 
   function getQuestionDimKey(q) {
@@ -263,6 +333,27 @@
     return computeMBTIResultFromMap(answers);
   }
 
+  function updateProgressMeta() {
+    const done = answeredCount();
+    const total = questions.length;
+    const pct = Math.round((done / total) * 100);
+    const remaining = total - done;
+    const estMins = Math.max(1, Math.ceil((remaining * 6.5) / 60));
+
+    $("counterText").textContent = `第 ${currentIndex + 1} / ${total} 题`;
+    $("progressFill").style.width = `${pct}%`;
+    $("progressBar").setAttribute("aria-valuenow", String(done));
+    $("answeredPill").textContent = `已答 ${done} / ${total} (${pct}%)`;
+    $("etaText").textContent = remaining === 0 ? "已全部作答" : `约剩 ${estMins} 分钟`;
+
+    const finishBtn = $("btnFinishNow");
+    if (finishBtn) {
+      finishBtn.textContent = isReviewingMode
+        ? "已完成全部 93 题 · 更新并查看 MBTI 结果 →"
+        : "已完成全部 93 题 · 查看 MBTI 结果 →";
+    }
+  }
+
   // Render Question View
   function renderQuestion(withAnim) {
     const q = questions[currentIndex];
@@ -271,12 +362,9 @@
     const pMeta = partsMeta[String(q.part)] || { title: "", prompt: "" };
     $("partPill").textContent = pMeta.title;
     $("partPrompt").textContent = pMeta.prompt;
+    updateProgressMeta();
 
     const done = answeredCount();
-    $("counterText").textContent = `${currentIndex + 1} / ${questions.length}`;
-    const pct = Math.round((done / questions.length) * 100);
-    $("progressFill").style.width = `${pct}%`;
-
     const stage = $("questionStage");
     const applyContent = () => {
       $("qNumBadge").textContent = `QUESTION ${String(q.id).padStart(2, "0")} / 93`;
@@ -297,19 +385,18 @@
       $("optTextB").textContent = q.b;
 
       const curAns = answers[q.id];
-      $("optBtnA").classList.toggle("selected", curAns === "A");
-      $("optBtnB").classList.toggle("selected", curAns === "B");
+      const isA = curAns === "A";
+      const isB = curAns === "B";
+      $("optBtnA").classList.toggle("selected", isA);
+      $("optBtnB").classList.toggle("selected", isB);
+      $("optBtnA").setAttribute("aria-pressed", String(isA));
+      $("optBtnB").setAttribute("aria-pressed", String(isB));
 
       $("btnPrev").disabled = currentIndex === 0;
-      const hasCurrentAns = curAns === "A" || curAns === "B";
+      const hasCurrentAns = isA || isB;
       $("btnNext").disabled = !hasCurrentAns || currentIndex === questions.length - 1;
 
-      const finishBar = $("finishBar");
-      if (done === questions.length) {
-        finishBar.classList.add("show");
-      } else {
-        finishBar.classList.remove("show");
-      }
+      $("finishBar").classList.toggle("show", done === questions.length);
     };
 
     if (withAnim) {
@@ -324,29 +411,38 @@
   }
 
   function handleSelectOption(choice) {
-    if (autoAdvanceTimer) {
-      clearTimeout(autoAdvanceTimer);
-      autoAdvanceTimer = null;
-    }
+    cancelAutoAdvance();
 
+    const prevDone = answeredCount();
     const q = questions[currentIndex];
     answers[q.id] = choice;
     saveProgress();
 
-    $("optBtnA").classList.toggle("selected", choice === "A");
-    $("optBtnB").classList.toggle("selected", choice === "B");
+    const isA = choice === "A";
+    $("optBtnA").classList.toggle("selected", isA);
+    $("optBtnB").classList.toggle("selected", !isA);
+    $("optBtnA").setAttribute("aria-pressed", String(isA));
+    $("optBtnB").setAttribute("aria-pressed", String(!isA));
+    $("btnNext").disabled = currentIndex === questions.length - 1;
 
+    updateProgressMeta();
     const done = answeredCount();
-    $("progressFill").style.width = `${Math.round((done / questions.length) * 100)}%`;
 
     if (done === questions.length) {
       $("finishBar").classList.add("show");
-      autoAdvanceTimer = setTimeout(() => {
-        autoAdvanceTimer = null;
-        showCalculatedResult();
-      }, 300);
+      // Auto-advance to results only when completing the 93rd question for the first time
+      if (!isReviewingMode && prevDone < questions.length) {
+        autoAdvanceTimer = setTimeout(() => {
+          autoAdvanceTimer = null;
+          showCalculatedResult();
+        }, 300);
+      } else {
+        showToast("已保存修改，点击下方按钮更新测评结果");
+      }
       return;
     }
+
+    if (!autoAdvanceEnabled) return;
 
     autoAdvanceTimer = setTimeout(() => {
       autoAdvanceTimer = null;
@@ -367,6 +463,7 @@
   }
 
   function showCalculatedResult() {
+    cancelAutoAdvance();
     const missIdx = firstUnansweredIndex();
     if (missIdx !== -1) {
       currentIndex = missIdx;
@@ -375,6 +472,7 @@
       return;
     }
     isViewingShared = false;
+    isReviewingMode = false;
     const res = computeMBTIResult();
     if (!res) return;
     renderResultView(res, false);
@@ -411,6 +509,42 @@
     tbody.innerHTML = rowsHtml;
   }
 
+  function renderCognitiveStack(typeCode) {
+    const container = $("cognitiveStack");
+    const stack = COGNITIVE_STACKS[typeCode] || [];
+    container.innerHTML = stack
+      .map((fnCode, idx) => {
+        const info = FUNCTION_META[fnCode] || { name: fnCode, desc: "" };
+        return `
+          <div class="cog-card ${idx === 0 ? "cog-dom" : ""}">
+            <span class="cog-role">${STACK_ROLES[idx]}</span>
+            <span class="cog-code">${fnCode}</span>
+            <span class="cog-name">${info.name}</span>
+            <span class="cog-desc">${info.desc}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function buildShareUrl(res) {
+    const t = res.totals;
+    const code = [t.E, t.I, t.S, t.N, t.T, t.F, t.J, t.P].join(".");
+    const base =
+      window.location.protocol === "file:"
+        ? "https://c6si.com/mbti/"
+        : window.location.origin + window.location.pathname;
+    let url = `${base}?r=${code}`;
+    if (res.itemRecords && res.itemRecords.length === questions.length) {
+      const ansMap = {};
+      res.itemRecords.forEach((rec) => {
+        ansMap[rec.q.id] = rec.choice;
+      });
+      url += `&a=${encodeAnswers93(ansMap)}`;
+    }
+    return url;
+  }
+
   function renderResultView(res, sharedMode) {
     lastResultData = res;
     const prof = profiles[res.typeCode] || {
@@ -424,6 +558,9 @@
 
     $("sharedBanner").classList.toggle("show", !!sharedMode);
     $("btnEditAnswers").style.display = sharedMode ? "none" : "inline-flex";
+
+    const heroEl = $("resultHero");
+    heroEl.className = `result-hero ${getTemperamentClass(res.typeCode)}`;
 
     $("resGroupPill").textContent = prof.group;
     $("resCode").textContent = res.typeCode;
@@ -461,6 +598,9 @@
       dichContainer.appendChild(card);
     }
 
+    // Jungian 4-Function Cognitive Stack
+    renderCognitiveStack(res.typeCode);
+
     // Strengths & Growth
     const sList = $("resStrengths");
     sList.innerHTML = "";
@@ -479,7 +619,6 @@
     });
 
     // === 6-Step Calculation Walkthrough ===
-    // Step 1-2
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       let countA = 0;
       let countB = 0;
@@ -569,7 +708,6 @@
     const auditDetails = $("itemAuditDetails");
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       auditDetails.style.display = "block";
-      currentAuditFilter = "ALL";
       document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-dim") === "ALL");
       });
@@ -579,28 +717,304 @@
     }
   }
 
-  // Question Navigator Modal
-  function openNavModal() {
-    const grid = $("navGrid");
-    grid.innerHTML = "";
-    questions.forEach((q, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "nav-pill";
-      if (answers[q.id] === "A" || answers[q.id] === "B") {
-        btn.classList.add("done");
-      }
-      if (idx === currentIndex) {
-        btn.classList.add("current");
-      }
-      btn.textContent = q.id;
-      btn.addEventListener("click", () => {
-        currentIndex = idx;
-        closeNavModal();
-        renderQuestion(false);
-      });
-      grid.appendChild(btn);
+  // Zero-dependency Canvas 2D Shareable Result Card Generator (1080x1380 PNG)
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function downloadResultCardPng(res) {
+    const prof = profiles[res.typeCode] || {
+      name: res.typeCode,
+      group: "MBTI 性格类型",
+      tagline: ""
+    };
+    const stack = COGNITIVE_STACKS[res.typeCode] || [];
+
+    const W = 1080;
+    const H = 1380;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      showToast("当前浏览器不支持生成图片");
+      return;
+    }
+
+    const fontSans =
+      '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif';
+
+    // Background gradient
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#f6f8fc");
+    bg.addColorStop(1, "#eaeff8");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Main white card
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    drawRoundRect(ctx, 56, 56, W - 112, H - 112, 32);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundRect(ctx, 56, 56, W - 112, H - 112, 32);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header row inside card
+    const badgeGrad = ctx.createLinearGradient(104, 102, 152, 150);
+    badgeGrad.addColorStop(0, "#4f46e5");
+    badgeGrad.addColorStop(1, "#0d9488");
+    drawRoundRect(ctx, 104, 102, 48, 48, 13);
+    ctx.fillStyle = badgeGrad;
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 24px ${fontSans}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("M", 128, 127);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `700 24px ${fontSans}`;
+    ctx.fillText("MBTI 性格倾向量表", 168, 126);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#4f46e5";
+    ctx.font = `600 20px ${fontSans}`;
+    ctx.fillText("Form-M · 93 题标准版", W - 104, 126);
+
+    // Result Hero Banner
+    const grp = getTemperamentClass(res.typeCode);
+    const heroThemes = {
+      "group-nt": ["#eef2ff", "#ecfeff", "#4f46e5"],
+      "group-nf": ["#ecfdf5", "#eef2ff", "#0f766e"],
+      "group-sj": ["#eff6ff", "#f8fafc", "#1d4ed8"],
+      "group-sp": ["#fffbeb", "#fff7ed", "#b45309"]
+    };
+    const [c1, c2, accent] = heroThemes[grp] || heroThemes["group-nt"];
+
+    const heroGrad = ctx.createLinearGradient(104, 184, W - 104, 470);
+    heroGrad.addColorStop(0, c1);
+    heroGrad.addColorStop(1, c2);
+    drawRoundRect(ctx, 104, 184, W - 208, 282, 24);
+    ctx.fillStyle = heroGrad;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(99, 102, 241, 0.16)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Group pill
+    ctx.textAlign = "center";
+    ctx.font = `700 21px ${fontSans}`;
+    const pillW = ctx.measureText(prof.group).width + 44;
+    drawRoundRect(ctx, (W - pillW) / 2, 214, pillW, 38, 19);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.fillText(prof.group, W / 2, 234);
+
+    // Big Type Code
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `900 94px ${fontSans}`;
+    ctx.fillText(res.typeCode.split("").join(" "), W / 2, 320);
+
+    // Name & Tagline
+    ctx.font = `700 32px ${fontSans}`;
+    ctx.fillText(prof.name, W / 2, 386);
+    ctx.fillStyle = "#475569";
+    ctx.font = `500 21px ${fontSans}`;
+    ctx.fillText(prof.tagline, W / 2, 430);
+
+    // Section 1: 4 Dichotomies
+    let y = 516;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `700 24px ${fontSans}`;
+    ctx.fillText("四维倾向分值与偏好清晰度", 104, y);
+    y += 28;
+
+    for (const d of res.dichotomies) {
+      const diff = Math.abs(d.leftVal - d.rightVal);
+      const clarity = getClarityLabel(diff);
+      const leftPct = Math.round((d.leftVal / d.sum) * 100);
+      const rightPct = 100 - leftPct;
+      const leftWin = d.winner === d.leftCode;
+
+      drawRoundRect(ctx, 104, y, W - 208, 104, 16);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `700 20px ${fontSans}`;
+      ctx.fillText(`${d.title}（共 ${d.sum} 题）`, 130, y + 28);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0d9488";
+      ctx.font = `600 18px ${fontSans}`;
+      ctx.fillText(`清晰度：${clarity}`, W - 130, y + 28);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = leftWin ? "#4f46e5" : "#64748b";
+      ctx.font = `${leftWin ? "700" : "500"} 21px ${fontSans}`;
+      ctx.fillText(`${d.leftName}：${d.leftVal} 分 (${leftPct}%)`, 130, y + 60);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = !leftWin ? "#4f46e5" : "#64748b";
+      ctx.font = `${!leftWin ? "700" : "500"} 21px ${fontSans}`;
+      ctx.fillText(`${d.rightName}：${d.rightVal} 分 (${rightPct}%)`, W - 130, y + 60);
+
+      // Dual bar
+      const barX = 130;
+      const barY = y + 78;
+      const barW = W - 260;
+      const barH = 12;
+      const splitW = Math.round((barW * leftPct) / 100);
+
+      const winGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+      winGrad.addColorStop(0, "#4f46e5");
+      winGrad.addColorStop(1, "#0d9488");
+
+      drawRoundRect(ctx, barX, barY, Math.max(8, splitW - 2), barH, 6);
+      ctx.fillStyle = leftWin ? winGrad : "#cbd5e1";
+      ctx.fill();
+
+      drawRoundRect(ctx, barX + splitW + 2, barY, Math.max(8, barW - splitW - 2), barH, 6);
+      ctx.fillStyle = !leftWin ? winGrad : "#cbd5e1";
+      ctx.fill();
+
+      y += 120;
+    }
+
+    // Section 2: Jungian Cognitive Function Stack
+    y += 18;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `700 24px ${fontSans}`;
+    ctx.fillText("荣格认知功能栈（主导 → 劣势）", 104, y);
+    y += 28;
+
+    const cardGap = 16;
+    const cardW = (W - 208 - cardGap * 3) / 4;
+    stack.forEach((fnCode, idx) => {
+      const cx = 104 + idx * (cardW + cardGap);
+      const info = FUNCTION_META[fnCode] || { name: fnCode, desc: "" };
+      drawRoundRect(ctx, cx, y, cardW, 146, 16);
+      ctx.fillStyle = idx === 0 ? "#eef2ff" : "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = idx === 0 ? "rgba(79, 70, 229, 0.3)" : "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = idx === 0 ? "#4f46e5" : "#64748b";
+      ctx.font = `700 16px ${fontSans}`;
+      ctx.fillText(STACK_ROLES[idx], cx + 18, y + 30);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `800 36px ${fontSans}`;
+      ctx.fillText(fnCode, cx + 18, y + 74);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = `700 18px ${fontSans}`;
+      ctx.fillText(info.name, cx + 18, y + 114);
     });
+
+    // Bottom footer rail
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(104, H - 134);
+    ctx.lineTo(W - 104, H - 134);
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    ctx.font = `500 19px ${fontSans}`;
+    ctx.fillText("四组恒等式校验通过（E+I=21 · S+N=26 · T+F=24 · J+P=22）", 104, H - 96);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#4f46e5";
+    ctx.font = `700 20px ${fontSans}`;
+    ctx.fillText("c6si.com/mbti/", W - 104, H - 96);
+
+    const link = document.createElement("a");
+    link.download = `MBTI-${res.typeCode}-c6si.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    showToast(`已生成并下载 ${res.typeCode} 高清结果卡片！`);
+  }
+
+  // Question Navigator Modal (grouped by official 4 Form-M parts)
+  function openNavModal() {
+    cancelAutoAdvance();
+    const container = $("navGrid");
+    container.innerHTML = "";
+
+    const done = answeredCount();
+    const missing = questions.length - done;
+    $("navSummary").textContent = `已答 ${done} 题 · 未答 ${missing} 题`;
+    $("btnJumpMissing").style.display = missing > 0 ? "inline-flex" : "none";
+
+    const partOrder = [1, 2, 3, 4];
+    partOrder.forEach((partNum) => {
+      const partQuestions = questions
+        .map((q, idx) => ({ q, idx }))
+        .filter((item) => item.q.part === partNum);
+      if (!partQuestions.length) return;
+
+      const meta = partsMeta[String(partNum)] || { title: `第 ${partNum} 部分`, range: "" };
+      const partDone = partQuestions.filter(
+        ({ q }) => answers[q.id] === "A" || answers[q.id] === "B"
+      ).length;
+
+      const sectionEl = document.createElement("div");
+      const titleEl = document.createElement("div");
+      titleEl.className = "nav-section-title";
+      titleEl.innerHTML = `<span>${escapeHtml(meta.title)}</span><span class="nav-section-count">${partDone} / ${partQuestions.length}</span>`;
+      sectionEl.appendChild(titleEl);
+
+      const gridEl = document.createElement("div");
+      gridEl.className = "nav-grid";
+
+      partQuestions.forEach(({ q, idx }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nav-pill";
+        if (answers[q.id] === "A" || answers[q.id] === "B") {
+          btn.classList.add("done");
+        }
+        if (idx === currentIndex) {
+          btn.classList.add("current");
+        }
+        btn.textContent = q.id;
+        btn.addEventListener("click", () => {
+          currentIndex = idx;
+          closeNavModal();
+          renderQuestion(false);
+        });
+        gridEl.appendChild(btn);
+      });
+
+      sectionEl.appendChild(gridEl);
+      container.appendChild(sectionEl);
+    });
+
     $("navModal").classList.add("open");
   }
 
@@ -647,7 +1061,6 @@
       const [E, I, S, N, T, F, J, P] = nums;
       if (E + I !== 21 || S + N !== 26 || T + F !== 24 || J + P !== 22) return false;
 
-      // Optional compact 93-answer token (&a=...) for full 6-page & per-item reconstruction
       const aToken = params.get("a");
       if (aToken) {
         const decodedMap = decodeAnswers93(aToken);
@@ -695,8 +1108,9 @@
     if (tempCount > 0 && tempCount <= questions.length) {
       $("resumeInfo").textContent =
         tempCount === questions.length
-          ? `检测到您已完成全部 93 题作答记录`
+          ? "检测到您已完成全部 93 题作答记录"
           : `检测到上次未完成的进度（已答 ${tempCount} / 93 题）`;
+      $("btnResume").textContent = tempCount === questions.length ? "查看结果" : "继续作答";
       banner.classList.add("show");
     } else {
       banner.classList.remove("show");
@@ -704,12 +1118,14 @@
   }
 
   function startFreshTest() {
+    cancelAutoAdvance();
     if (window.location.search) {
       try {
         window.history.replaceState({}, "", window.location.pathname);
       } catch (_) {}
     }
     isViewingShared = false;
+    isReviewingMode = false;
     answers = {};
     currentIndex = 0;
     clearSaved();
@@ -718,12 +1134,14 @@
   }
 
   function resumeSavedTest() {
+    cancelAutoAdvance();
     const saved = loadSaved();
     if (!saved) {
       startFreshTest();
       return;
     }
     isViewingShared = false;
+    isReviewingMode = false;
     answers = saved.answers || {};
     const done = answeredCount();
     if (done === questions.length) {
@@ -738,6 +1156,16 @@
 
   // Bind Events
   function init() {
+    loadPrefs();
+    const autoChk = $("chkAutoAdvance");
+    if (autoChk) {
+      autoChk.checked = autoAdvanceEnabled;
+      autoChk.addEventListener("change", () => {
+        autoAdvanceEnabled = autoChk.checked;
+        savePrefs();
+      });
+    }
+
     $("btnStart").addEventListener("click", () => {
       if (answeredCount() > 0 || loadSaved()) {
         clearSaved();
@@ -759,6 +1187,7 @@
     $("optBtnB").addEventListener("click", () => handleSelectOption("B"));
 
     $("btnPrev").addEventListener("click", () => {
+      cancelAutoAdvance();
       if (currentIndex > 0) {
         currentIndex -= 1;
         renderQuestion(true);
@@ -766,6 +1195,7 @@
     });
 
     $("btnNext").addEventListener("click", () => {
+      cancelAutoAdvance();
       if (currentIndex < questions.length - 1) {
         currentIndex += 1;
         renderQuestion(true);
@@ -776,11 +1206,21 @@
 
     $("btnOpenNav").addEventListener("click", openNavModal);
     $("btnCloseNav").addEventListener("click", closeNavModal);
+    $("btnJumpMissing").addEventListener("click", () => {
+      const miss = firstUnansweredIndex();
+      if (miss !== -1) {
+        currentIndex = miss;
+        closeNavModal();
+        renderQuestion(false);
+      }
+    });
     $("navModal").addEventListener("click", (e) => {
       if (e.target === $("navModal")) closeNavModal();
     });
 
     $("btnEditAnswers").addEventListener("click", () => {
+      cancelAutoAdvance();
+      isReviewingMode = true;
       currentIndex = questions.length - 1;
       renderQuestion(false);
       showView("viewQuiz");
@@ -798,7 +1238,6 @@
     document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         const dim = btn.getAttribute("data-dim") || "ALL";
-        currentAuditFilter = dim;
         document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((b) => {
           b.classList.toggle("active", b === btn);
         });
@@ -808,36 +1247,35 @@
       });
     });
 
+    $("btnDownloadCard").addEventListener("click", () => {
+      if (!lastResultData) return;
+      downloadResultCardPng(lastResultData);
+    });
+
     $("btnCopySummary").addEventListener("click", () => {
       if (!lastResultData) return;
       const r = lastResultData;
       const t = r.totals;
       const prof = profiles[r.typeCode] || { name: "" };
+      const stack = (COGNITIVE_STACKS[r.typeCode] || []).join(" → ");
+      const shareUrl = buildShareUrl(r);
       const summaryText = [
         `【MBTI 性格倾向量表 (Form-M 93题) 测评结果】`,
         `人格类型：${r.typeCode}（${prof.name}）`,
+        `认知功能栈：${stack}`,
         `——————————————`,
         `• 外向 E (${t.E}) vs 内向 I (${t.I})  [E+I=21 ✓] → ${r.dichotomies[0].winner}`,
         `• 实感 S (${t.S}) vs 直觉 N (${t.N})  [S+N=26 ✓] → ${r.dichotomies[1].winner}`,
         `• 思考 T (${t.T}) vs 情感 F (${t.F})  [T+F=24 ✓] → ${r.dichotomies[2].winner}`,
-        `• 判断 J (${t.J}) vs 知觉 P (${t.P})  [J+P=22 ✓] → ${r.dichotomies[3].winner}`
+        `• 判断 J (${t.J}) vs 知觉 P (${t.P})  [J+P=22 ✓] → ${r.dichotomies[3].winner}`,
+        `完整报告：${shareUrl}`
       ].join("\n");
       copyText(summaryText, "已复制文字版测评结果，可直接粘贴发送！");
     });
 
     $("btnShareLink").addEventListener("click", () => {
       if (!lastResultData) return;
-      const t = lastResultData.totals;
-      const code = [t.E, t.I, t.S, t.N, t.T, t.F, t.J, t.P].join(".");
-      const base = window.location.origin + window.location.pathname;
-      let url = `${base}?r=${code}`;
-      if (lastResultData.itemRecords && lastResultData.itemRecords.length === questions.length) {
-        const ansMap = {};
-        lastResultData.itemRecords.forEach((rec) => {
-          ansMap[rec.q.id] = rec.choice;
-        });
-        url += `&a=${encodeAnswers93(ansMap)}`;
-      }
+      const url = buildShareUrl(lastResultData);
       copyText(url, "已复制专属结果链接（含完整计分明细），发给好友即可查看！");
     });
 
@@ -847,17 +1285,20 @@
 
     // Keyboard support for desktop users
     document.addEventListener("keydown", (e) => {
-      if (!$("viewQuiz").classList.contains("active")) return;
       if ($("navModal").classList.contains("open")) {
         if (e.key === "Escape") closeNavModal();
         return;
       }
+      if (!$("viewQuiz").classList.contains("active")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       const key = e.key.toLowerCase();
       if (key === "a" || key === "1") {
         handleSelectOption("A");
       } else if (key === "b" || key === "2") {
         handleSelectOption("B");
       } else if (e.key === "ArrowLeft" && currentIndex > 0) {
+        cancelAutoAdvance();
         currentIndex -= 1;
         renderQuestion(true);
       } else if (
@@ -865,8 +1306,11 @@
         currentIndex < questions.length - 1 &&
         (answers[questions[currentIndex].id] === "A" || answers[questions[currentIndex].id] === "B")
       ) {
+        cancelAutoAdvance();
         currentIndex += 1;
         renderQuestion(true);
+      } else if (e.key === "Enter" && answeredCount() === questions.length) {
+        showCalculatedResult();
       }
     });
 
