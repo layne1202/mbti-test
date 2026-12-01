@@ -2,108 +2,122 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MBTI 性格倾向量表 · Form-M 93 题标准在线测评</title>
-  <meta name="description" content="极简高精度的 MBTI Form-M 93 题标准迫选测评：沉浸式盲测作答、荣格八维认知雷达图、深度人格画像、灵魂契合度速查与专属分享海报生成。" />
-  <meta name="theme-color" content="#fbfbfd" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>探索你的 MBTI · Form-M 标准 93 题人格测评</title>
+  <meta name="description" content="安静、沉浸、温润画报风格的 MBTI Form-M 93 题标准测评：月相漫游进度、静心雨声氛围、荣格八维认知雷达、感官人格底色、好友默契对比与 3:4 专属海报。" />
+  <meta name="theme-color" content="#f8f5ef" />
   <link rel="canonical" href="https://c6si.com/mbti/" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.0.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3.0.0" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://c6si.com/mbti/" />
-  <meta property="og:title" content="MBTI 性格倾向量表 · Form-M 93 题深度测评" />
-  <meta property="og:description" content="免费、零广告、纯本地运行的 MBTI Form-M 93 题标准测评，自动生成荣格八维雷达图、深度人格画像与高颜值分享海报。" />
+  <meta property="og:title" content="探索你的 MBTI · Form-M 93 题深度人格测评" />
+  <meta property="og:description" content="免费、零广告、纯本地运行的 MBTI Form-M 93 题标准测评：荣格八维雷达、感官底色、灵魂契合度与 3:4 纸笺分享海报。" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="MBTI 性格倾向量表 · Form-M 93 题深度测评" />
-  <meta name="twitter:description" content="探索你的天生心智模型：93 题标准盲测、荣格八维解析、灵魂契合度速查与专属海报。" />
-  <link rel="stylesheet" href="styles.css?v=2.0.0" />
+  <meta name="twitter:title" content="探索你的 MBTI · Form-M 93 题深度人格测评" />
+  <meta name="twitter:description" content="在安静的留白中照见你的性格底色：93 题标准盲测、荣格八维雷达、感官名片与专属海报。" />
+  <link rel="stylesheet" href="styles.css?v=3.0.0" />
 </head>
 <body data-temperament="default">
-  <!-- Ambient Diffused Mesh Backdrop -->
-  <div class="ambient-canvas" aria-hidden="true">
-    <div class="ambient-orb orb-1"></div>
-    <div class="ambient-orb orb-2"></div>
-    <div class="ambient-orb orb-3"></div>
-    <div class="ambient-grid"></div>
+  <!-- Warm Editorial Paper & Diffused Botanical Wash Backdrop (Zero Tech Grid) -->
+  <div class="paper-canvas" aria-hidden="true">
+    <div class="wash-orb wash-1"></div>
+    <div class="wash-orb wash-2"></div>
+    <div class="wash-orb wash-3"></div>
+    <div class="paper-grain"></div>
   </div>
 
   <!-- =========================================================
-       VIEW 1: MINIMAL FOCUSED WELCOME HERO (NO EXTERNAL LINKS)
+       VIEW 1: PURE EDITORIAL WELCOME SANCTUARY (ZERO SUB-LINKS)
        ========================================================= -->
   <main id="viewWelcome" class="view active view-welcome">
     <div class="welcome-frame">
-      <div class="welcome-eyebrow">
-        <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span>MBTI® FORM-M · 93 题国际标准量表</span>
+      <!-- Delicate Editorial Botanical / Crescent Ornament -->
+      <div class="welcome-ornament" aria-hidden="true">
+        <svg viewBox="0 0 120 40" width="120" height="40" fill="none">
+          <line x1="8" y1="20" x2="42" y2="20" stroke="currentColor" stroke-opacity="0.28" stroke-width="1"/>
+          <circle cx="60" cy="20" r="11" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.1"/>
+          <path d="M63.5 11.2A9 9 0 1 0 63.5 28.8A7.2 7.2 0 1 1 63.5 11.2Z" fill="currentColor" fill-opacity="0.82"/>
+          <line x1="78" y1="20" x2="112" y2="20" stroke="currentColor" stroke-opacity="0.28" stroke-width="1"/>
+        </svg>
       </div>
 
-      <h1 class="welcome-title">
-        探索你的<span class="title-accent">天生心智模型</span>
-      </h1>
+      <p class="welcome-kicker">Form-M · 九十三题标准迫选量表</p>
+
+      <h1 class="welcome-title">探索你的MBTI</h1>
 
       <p class="welcome-subtitle">
-        没有好坏优劣，只有认知底色的不同。通过 93 道盲测迫选题，描绘你的四维偏好、荣格八维认知雷达与深层行为画像。
+        性格没有好坏优劣，只有天性与感知方式的不同。给自己十分钟安静独处的时间，凭第一直觉作答，照见属于你的精神底色。
       </p>
 
-      <!-- Resume Banner (Shown only when local progress exists) -->
-      <div id="resumeBanner" class="resume-banner glass-card" role="region" aria-label="继续未完成的测评">
+      <!-- Friend Comparison Invite Banner (Shown when opened with ?invite=TYPE) -->
+      <div id="inviteBanner" class="invite-banner paper-card" role="region" aria-label="好友契合度测试邀请">
+        <span class="invite-seal" aria-hidden="true">契</span>
+        <span id="inviteText" class="invite-text">你的好友邀请你测一测你们的灵魂契合度</span>
+      </div>
+
+      <!-- Resume Banner (Shown only when local unfinished progress exists) -->
+      <div id="resumeBanner" class="resume-banner paper-card" role="region" aria-label="继续未完成的测评">
         <div class="resume-copy">
           <span class="resume-dot" aria-hidden="true"></span>
           <span id="resumeInfo" class="resume-info">检测到上次未完成的进度</span>
         </div>
         <div class="resume-actions">
           <button id="btnResume" type="button" class="btn btn-accent btn-sm">继续作答</button>
-          <button id="btnDiscardResume" type="button" class="btn btn-subtle btn-sm">清空重测</button>
+          <button id="btnDiscardResume" type="button" class="btn btn-outline btn-sm">清空重测</button>
         </div>
       </div>
 
       <!-- Single Primary Action -->
       <div class="welcome-cta-wrap">
-        <button id="btnStart" type="button" class="btn btn-hero">
+        <button id="btnStart" type="button" class="btn btn-editorial">
           <span>开启人格探索</span>
           <span class="btn-arrow" aria-hidden="true">→</span>
         </button>
-        <p class="welcome-meta-note">约 8–10 分钟 · 全程盲测防干扰 · 数据仅保存在本地浏览器</p>
+        <p class="welcome-meta-note">约 8–10 分钟 · 全程盲测防干扰 · 数据仅存于本地浏览器</p>
       </div>
 
-      <!-- Subtle Minimal 3-Tile Bento Feature Strip -->
-      <div class="welcome-bento" aria-label="测评核心特性">
-        <div class="mini-bento glass-card">
-          <span class="mini-kicker">01 · STANDARD</span>
-          <strong>Form-M 93 题盲测</strong>
-          <p>还原原始量表计分键与 4 组恒等式校验，凭第一直觉轻松选答。</p>
-        </div>
-        <div class="mini-bento glass-card">
-          <span class="mini-kicker">02 · COGNITIVE</span>
-          <strong>荣格八维与深度画像</strong>
-          <p>涵盖八维认知雷达、职场风格、亲密关系、压力握持与自我调节指南。</p>
-        </div>
-        <div class="mini-bento glass-card">
-          <span class="mini-kicker">03 · INTERACTIVE</span>
-          <strong>契合度速查与专属海报</strong>
-          <p>内置 16 型灵魂契合度测算、隐藏副人格彩蛋与 3:4 高清分享海报。</p>
-        </div>
+      <!-- Subtle Editorial 3-Column Feature Monograph Strip -->
+      <div class="welcome-notes" aria-label="测评特色">
+        <article class="editorial-note paper-card">
+          <span class="note-num">壹</span>
+          <h2>标准九十三题盲测</h2>
+          <p>完整保留 Form-M 官方题本与四组恒等式校验，轻松凭第一感觉选择。</p>
+        </article>
+        <article class="editorial-note paper-card">
+          <span class="note-num">贰</span>
+          <h2>深度画像与感官底色</h2>
+          <p>融合荣格八维雷达、职场与亲密关系、压力自我调节及专属色彩香气意象。</p>
+        </article>
+        <article class="editorial-note paper-card">
+          <span class="note-num">叁</span>
+          <h2>灵魂契合与纸笺海报</h2>
+          <p>支持 16 型双人契合度速查、隐藏副人格盲盒与 3 款杂志风高清海报导出。</p>
+        </article>
       </div>
     </div>
   </main>
 
   <!-- =========================================================
-       VIEW 2: IMMERSIVE SINGLE-QUESTION STAGE
+       VIEW 2: SERENE IMMERSIVE SINGLE-QUESTION STAGE
        ========================================================= -->
   <main id="viewQuiz" class="view view-quiz">
     <div class="quiz-shell">
       <header class="quiz-topbar">
-        <div class="quiz-brand-mini">
-          <span class="brand-badge-sm" aria-hidden="true">M</span>
+        <div class="quiz-topbar-left">
+          <span id="lunarPhaseIcon" class="lunar-icon" aria-hidden="true"></span>
           <span id="partPill" class="part-pill">第一部分</span>
         </div>
         <div class="quiz-topbar-right">
-          <span id="etaText" class="eta-chip">约剩 10 分钟</span>
+          <button id="btnAmbientSound" type="button" class="btn btn-sound btn-sm" aria-pressed="false" title="开启或关闭柔和白噪音雨声">
+            <span class="sound-dot" aria-hidden="true"></span>
+            <span id="soundLabel">静心雨声</span>
+          </button>
           <span id="counterText" class="counter-chip">1 / 93</span>
-          <button id="btnOpenNav" type="button" class="btn btn-subtle btn-sm">题目总览</button>
+          <button id="btnOpenNav" type="button" class="btn btn-outline btn-sm">目录</button>
         </div>
       </header>
 
-      <!-- Progress Rail with 25 / 50 / 75% Milestones -->
+      <!-- Delicate Progress Hairline with Lunar Stage Reflection -->
       <div class="progress-block">
         <div
           id="progressBar"
@@ -120,19 +134,19 @@
           <span class="milestone-tick" style="left: 75%;" aria-hidden="true"></span>
         </div>
         <div class="progress-caption-row">
-          <span id="milestoneNote" class="milestone-note">凭第一感觉作答，无需反复推敲</span>
-          <span id="answeredPill" class="answered-pill">已答 0 / 93 (0%)</span>
+          <span id="milestoneNote" class="milestone-note">新月伊始 · 放松心情，凭第一直觉作答</span>
+          <span id="answeredPill" class="answered-pill">已答 0 / 93 · 约剩 10 分钟</span>
         </div>
       </div>
 
-      <!-- Centered Frosted Question Card -->
-      <section class="quiz-card glass-card">
+      <!-- Focused Editorial Question Card -->
+      <section class="quiz-card paper-card">
         <div id="partPrompt" class="part-prompt"></div>
 
         <div id="questionStage" class="question-stage">
           <div class="q-header-row">
-            <span id="qNumBadge" class="q-num-badge">QUESTION 01 / 93</span>
-            <span id="qAnsweredTag" class="q-status-tag">未选</span>
+            <span id="qNumBadge" class="q-num-badge">第 01 题 · 共 93 题</span>
+            <span id="qAnsweredTag" class="q-status-tag">待选择</span>
           </div>
 
           <h2 id="qStem" class="q-stem"></h2>
@@ -152,8 +166,8 @@
         </div>
 
         <div id="finishBar" class="finish-bar">
-          <button id="btnFinishNow" type="button" class="btn btn-hero btn-finish">
-            <span>已完成全部 93 题 · 生成深度人格报告</span>
+          <button id="btnFinishNow" type="button" class="btn btn-editorial btn-finish">
+            <span>满月已成 · 查看你的深度人格画报</span>
             <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
         </div>
@@ -162,11 +176,11 @@
           <button id="btnPrev" type="button" class="btn btn-ghost">← 上一题</button>
 
           <div class="quiz-footer-center">
-            <label class="auto-advance-toggle" title="选择选项后自动过渡至下一题">
+            <label class="auto-advance-toggle" title="选择答案后自动平滑过渡到下一题">
               <input id="chkAutoAdvance" type="checkbox" checked />
-              <span>选后自动下一题</span>
+              <span>选后自动翻页</span>
             </label>
-            <span class="kbd-hint">键盘快捷键：A / B 选答 · ← / → 切题</span>
+            <span class="kbd-hint">快捷键：A / B 选答 · ← / → 翻页</span>
           </div>
 
           <button id="btnNext" type="button" class="btn btn-ghost">下一题 →</button>
@@ -176,76 +190,90 @@
   </main>
 
   <!-- =========================================================
-       VIEW 3: APPLE / LINEAR BENTO GRID REPORT WORKSPACE
+       VIEW 3: MAGAZINE EDITORIAL BENTO REPORT
        ========================================================= -->
   <main id="viewResult" class="view view-result">
     <div class="report-shell">
-      <!-- Compact Report Top Actions Bar -->
       <header class="report-topbar">
         <div class="report-brand">
-          <span class="brand-badge-sm" aria-hidden="true">M</span>
-          <span class="report-brand-title">MBTI Form-M 深度人格报告</span>
+          <span class="brand-seal" aria-hidden="true">M</span>
+          <span class="report-brand-title">MBTI 性格深度画报</span>
         </div>
         <div class="report-topbar-actions">
-          <button id="btnEditAnswers" type="button" class="btn btn-subtle btn-sm">检查 / 修改答案</button>
-          <button id="btnOpenPosterTop" type="button" class="btn btn-accent btn-sm">生成专属海报</button>
+          <button id="btnEditAnswers" type="button" class="btn btn-outline btn-sm">回看修改</button>
+          <button id="btnOpenPosterTop" type="button" class="btn btn-accent btn-sm">制作分享海报</button>
         </div>
       </header>
 
       <!-- Shared Link Notice -->
-      <div id="sharedBanner" class="shared-banner glass-card">
-        <span class="shared-banner-text">您正在查看好友分享的 MBTI (Form-M) 深度报告</span>
-        <button id="btnTakeOwnTest" type="button" class="btn btn-accent btn-sm">我也要测一次 →</button>
+      <div id="sharedBanner" class="shared-banner paper-card">
+        <span class="shared-banner-text">你正在阅读好友分享的 MBTI 深度人格画报</span>
+        <button id="btnTakeOwnTest" type="button" class="btn btn-accent btn-sm">我也来测一次 →</button>
       </div>
 
-      <!-- MASTER 12-COLUMN BENTO GRID -->
+      <!-- 12-COLUMN EDITORIAL BENTO SPREAD -->
       <div class="bento-grid">
-        <!-- BENTO 1 (12 cols): Flagship Personality Hero Card -->
-        <section id="resultHeroCard" class="bento-card span-12 hero-report-card glass-card">
-          <div class="hero-report-left">
-            <div class="hero-pills-row">
-              <span id="resGroupPill" class="temperament-pill">分析家 · NT</span>
-              <span id="resRarityPill" class="rarity-pill">人群占比 ~2.1%</span>
+        <!-- BENTO 1 (12 cols): Monograph Cover Hero -->
+        <section id="resultHeroCard" class="bento-card span-12 hero-monograph paper-card">
+          <div class="hero-monograph-main">
+            <div class="hero-meta-pills">
+              <span id="resGroupPill" class="temperament-pill">分析家 · 理性洞察</span>
+              <span id="resRarityPill" class="rarity-pill">人群占比约 2.1%</span>
             </div>
-            <div class="hero-identity-row">
+
+            <div class="hero-identity-lockup">
               <div id="resCode" class="hero-type-code">INTJ</div>
-              <div class="hero-title-group">
+              <div class="hero-titles">
                 <h1 id="resName" class="hero-cn-title">建筑师</h1>
                 <span id="resEnTitle" class="hero-en-title">The Architect</span>
               </div>
             </div>
+
             <p id="resSoulLine" class="hero-soul-line"></p>
             <div id="resKeywords" class="keyword-cloud"></div>
           </div>
 
-          <div class="hero-report-right">
-            <div class="hero-quick-stack-label">CORE COGNITIVE STACK</div>
+          <aside class="hero-monograph-aside">
+            <div id="temperamentEmblem" class="emblem-frame" aria-hidden="true"></div>
+            <div class="hero-stack-caption">主导至劣势认知功能</div>
             <div id="heroMiniStack" class="hero-mini-stack"></div>
-            <div class="hero-cta-row">
-              <button id="btnOpenPoster" type="button" class="btn btn-accent">保存专属海报 (PNG)</button>
-              <button id="btnShareLink" type="button" class="btn btn-subtle">复制报告链接</button>
+            <div class="hero-action-pair">
+              <button id="btnOpenPoster" type="button" class="btn btn-accent">生成 3:4 专属海报</button>
+              <button id="btnShareLink" type="button" class="btn btn-outline">复制报告链接</button>
             </div>
-          </div>
+          </aside>
         </section>
 
-        <!-- BENTO 2 (7 cols): Four Dichotomy Precision Spectrum -->
-        <section class="bento-card span-7 glass-card">
+        <!-- BENTO 2 (12 cols): Sensory Aesthetic Aura Card (Color · Scent · Music · Drink) -->
+        <section class="bento-card span-12 sensory-bento paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">DIMENSIONS · FOUR DICHOTOMIES</span>
-              <h2 class="bento-title">四维倾向光谱与偏好清晰度</h2>
+              <span class="bento-kicker">感官底色 · 美学意象</span>
+              <h2 class="bento-title">属于你的人格感官名片</h2>
             </div>
-            <span class="verified-chip">93 题恒等校验 ✓</span>
+            <span class="soft-caption">色彩 · 气味 · 旋律 · 饮品</span>
+          </div>
+          <div id="sensoryGrid" class="sensory-grid"></div>
+        </section>
+
+        <!-- BENTO 3 (7 cols): Four Dichotomies -->
+        <section class="bento-card span-7 paper-card">
+          <div class="bento-head">
+            <div>
+              <span class="bento-kicker">四维光谱 · Form-M 实测</span>
+              <h2 class="bento-title">四维性格倾向与清晰度</h2>
+            </div>
+            <span class="verified-chip">93 题恒等核验通过</span>
           </div>
           <div id="dichList" class="dich-list"></div>
         </section>
 
-        <!-- BENTO 3 (5 cols): Jungian 8-Function Radar Chart + Toggle -->
-        <section class="bento-card span-5 glass-card">
+        <!-- BENTO 4 (5 cols): Jungian 8-Function Radar Chart + Stack -->
+        <section class="bento-card span-5 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">JUNGIAN COGNITIVE FUNCTIONS</span>
-              <h2 class="bento-title">荣格八维认知雷达</h2>
+              <span class="bento-kicker">荣格心理类型</span>
+              <h2 class="bento-title">八维认知功能罗盘</h2>
             </div>
             <div class="seg-toggle" role="tablist" aria-label="认知功能视图切换">
               <button id="btnTabRadar" type="button" class="seg-btn active" role="tab" aria-selected="true">雷达图</button>
@@ -257,7 +285,7 @@
             <div id="radarChartWrap" class="radar-chart-wrap"></div>
             <div id="radarActiveDetail" class="radar-detail-bar">
               <span class="radar-detail-code">Ni</span>
-              <span class="radar-detail-text">点击或悬停雷达节点查看各认知功能释义</span>
+              <span class="radar-detail-text">轻触或悬停节点查看各认知功能解读</span>
             </div>
           </div>
 
@@ -266,12 +294,12 @@
           </div>
         </section>
 
-        <!-- BENTO 4 (12 cols): Deep Personality Narrative + Strengths / Blindspots -->
-        <section class="bento-card span-12 glass-card">
+        <!-- BENTO 5 (12 cols): Deep Personality Portrait + Strengths & Blindspots -->
+        <section class="bento-card span-12 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">PSYCHOMETRIC PORTRAIT</span>
-              <h2 class="bento-title">深层人格画像与行为动力学</h2>
+              <span class="bento-kicker">深度素描</span>
+              <h2 class="bento-title">性格画像与内在动力</h2>
             </div>
           </div>
           <p id="resSummary" class="portrait-lead"></p>
@@ -280,74 +308,74 @@
             <div class="insight-subcard subcard-positive">
               <h3>
                 <span class="subcard-dot dot-positive" aria-hidden="true"></span>
-                核心优势与天赋杠杆
+                核心优势与天赋所长
               </h3>
               <ul id="resStrengths" class="insight-list"></ul>
             </div>
             <div class="insight-subcard subcard-caution">
               <h3>
                 <span class="subcard-dot dot-caution" aria-hidden="true"></span>
-                潜在盲区与成长课题
+                潜在盲区与修习课题
               </h3>
               <ul id="resGrowth" class="insight-list"></ul>
             </div>
           </div>
         </section>
 
-        <!-- BENTO 5 (6 cols): Career & Work Style -->
-        <section class="bento-card span-6 glass-card">
+        <!-- BENTO 6 (6 cols): Career & Craft -->
+        <section class="bento-card span-6 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">WORK &amp; CRAFT</span>
+              <span class="bento-kicker">志业与协作</span>
               <h2 class="bento-title">职场风格与适配领域</h2>
             </div>
           </div>
           <p id="resCareerStyle" class="bento-body"></p>
-          <div class="sub-label">高契合度赛道与角色</div>
+          <div class="sub-label">高契合度方向与角色</div>
           <div id="resCareerFields" class="chip-group"></div>
           <div class="callout-strip">
-            <span class="callout-label">理想协作环境</span>
+            <span class="callout-label">理想工作氛围</span>
             <p id="resCareerEnv"></p>
           </div>
         </section>
 
-        <!-- BENTO 6 (6 cols): Social & Intimate Relationships -->
-        <section class="bento-card span-6 glass-card">
+        <!-- BENTO 7 (6 cols): Social & Intimate Relationships -->
+        <section class="bento-card span-6 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">CONNECTION &amp; SYNERGY</span>
-              <h2 class="bento-title">社交与亲密关系模式</h2>
+              <span class="bento-kicker">社交与羁绊</span>
+              <h2 class="bento-title">人际与亲密关系模式</h2>
             </div>
           </div>
           <div class="relation-blocks">
             <div class="relation-row">
-              <span class="relation-tag">社交底色</span>
+              <span class="relation-tag">社交节奏</span>
               <p id="resRelSocial"></p>
             </div>
             <div class="relation-row">
-              <span class="relation-tag">亲密关系</span>
+              <span class="relation-tag">亲密相处</span>
               <p id="resRelIntimacy"></p>
             </div>
           </div>
-          <div class="sub-label">高默契灵魂拍档（点击可直接在下方测算契合度）</div>
+          <div class="sub-label">灵魂高默契拍档（点击即刻查看契合度）</div>
           <div id="resBestMatches" class="match-pill-row"></div>
           <div class="callout-strip">
-            <span class="callout-label">关系磨合建议</span>
+            <span class="callout-label">温和磨合建议</span>
             <p id="resRelAdvice"></p>
           </div>
         </section>
 
-        <!-- BENTO 7 (7 cols): Stress Grip & Self-Regulation -->
-        <section class="bento-card span-7 glass-card">
+        <!-- BENTO 8 (7 cols): Stress & Self-Healing -->
+        <section class="bento-card span-7 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">STRESS &amp; RECOVERY</span>
-              <h2 class="bento-title">压力握持反应与自我调节指南</h2>
+              <span class="bento-kicker">内在防线与疗愈</span>
+              <h2 class="bento-title">压力状态反应与自我调节</h2>
             </div>
           </div>
           <div class="stress-grid">
             <div class="stress-box">
-              <span class="stress-label">典型压力触发源</span>
+              <span class="stress-label">容易耗竭的情境</span>
               <p id="resStressTrigger"></p>
             </div>
             <div class="stress-box stress-box-grip">
@@ -355,43 +383,46 @@
               <p id="resStressGrip"></p>
             </div>
           </div>
-          <div class="sub-label">科学能量修复清单</div>
+          <div class="sub-label">给自己充电的温柔方式</div>
           <ul id="resStressRecovery" class="recovery-list"></ul>
         </section>
 
-        <!-- BENTO 8 (5 cols): Iconic Figures & Cultural Easter Eggs -->
-        <section class="bento-card span-5 glass-card">
+        <!-- BENTO 9 (5 cols): Cultural & Literary Echoes -->
+        <section class="bento-card span-5 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">ARCHETYPE ECHOES</span>
-              <h2 class="bento-title">同频代表人物与影视彩蛋</h2>
+              <span class="bento-kicker">同频剪影</span>
+              <h2 class="bento-title">代表人物与影视角色</h2>
             </div>
           </div>
-          <p class="bento-muted-note">不同时代与虚构宇宙中共享相似认知功能栈的经典剪影：</p>
+          <p class="bento-muted-note">在现实与故事世界里，与你共享相近心智底色的灵魂：</p>
           <div id="resFigures" class="figures-grid"></div>
         </section>
 
-        <!-- BENTO 9 (7 cols): INTERACTIVE SOUL COMPATIBILITY EXPLORER -->
-        <section id="compatSection" class="bento-card span-7 glass-card">
+        <!-- BENTO 10 (7 cols): Interactive Soul Compatibility + Invite Friend -->
+        <section id="compatSection" class="bento-card span-7 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">INTERACTIVE · COMPATIBILITY</span>
-              <h2 class="bento-title">灵魂契合度速查器</h2>
+              <span class="bento-kicker">双人互动 · 契合度速查</span>
+              <h2 class="bento-title">灵魂契合度与相处指南</h2>
             </div>
-            <span id="compatPairTag" class="pair-badge">INTJ × ENFP</span>
+            <button id="btnInviteCompare" type="button" class="btn btn-outline btn-sm">邀请好友测默契</button>
           </div>
 
-          <div id="compatSelector" class="compat-selector" role="listbox" aria-label="选择想要测算契合度的 MBTI 类型"></div>
+          <div id="compatSelector" class="compat-selector" role="listbox" aria-label="选择任意另一种 MBTI 类型"></div>
 
           <div class="compat-result-panel">
             <div class="compat-summary-row">
               <div>
-                <div id="compatTierTitle" class="compat-tier-title">黄金互补 · 灵魂共振</div>
+                <div class="compat-pair-inline">
+                  <span id="compatPairTag" class="pair-badge">INTJ × ENFP</span>
+                  <span id="compatTierTitle" class="compat-tier-title">黄金互补 · 灵魂共振</span>
+                </div>
                 <p id="compatHeadline" class="compat-headline"></p>
               </div>
               <div class="compat-score-ring">
                 <span id="compatOverallScore" class="compat-overall-num">94</span>
-                <span class="compat-overall-unit">综合契合</span>
+                <span class="compat-overall-unit">契合度</span>
               </div>
             </div>
 
@@ -423,12 +454,12 @@
           </div>
         </section>
 
-        <!-- BENTO 10 (5 cols): INTERACTIVE BLIND-BOX (HIDDEN SHADOW + DAILY QUOTE) -->
-        <section class="bento-card span-5 glass-card">
+        <!-- BENTO 11 (5 cols): Blind-Box Capsule (Hidden Sub-Persona + Daily Literary Quote) -->
+        <section class="bento-card span-5 paper-card">
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">INTERACTIVE · CAPSULE</span>
-              <h2 class="bento-title">人格互动盲盒</h2>
+              <span class="bento-kicker">趣味彩蛋</span>
+              <h2 class="bento-title">隐藏副人格与今日灵签</h2>
             </div>
             <div class="seg-toggle" role="tablist" aria-label="盲盒彩蛋切换">
               <button id="btnCapsuleShadow" type="button" class="seg-btn active" role="tab" aria-selected="true">隐藏副人格</button>
@@ -436,24 +467,23 @@
             </div>
           </div>
 
-          <!-- Sub-Tab 1: Hidden Sub-Persona & Shadow Reveal -->
           <div id="capsuleShadowPane" class="capsule-pane">
             <div id="shadowLocked" class="mystery-cover">
-              <div class="mystery-orb" aria-hidden="true">?</div>
-              <p class="mystery-title">解锁你的「临界副人格」与「暗影面具」</p>
-              <p class="mystery-sub">基于你 93 题中分差最微妙的维度与荣格暗影功能栈实时推演</p>
-              <button id="btnRevealShadow" type="button" class="btn btn-accent btn-sm">点击拆开盲盒 ✦</button>
+              <div class="mystery-seal" aria-hidden="true">秘</div>
+              <p class="mystery-title">揭晓你的「临界副人格」与「暗影面具」</p>
+              <p class="mystery-sub">依据你 93 题中最微妙的维度分差与荣格暗影原型推演</p>
+              <button id="btnRevealShadow" type="button" class="btn btn-accent btn-sm">轻启盲盒 ✦</button>
             </div>
 
             <div id="shadowRevealed" class="shadow-revealed hidden">
               <div class="shadow-box">
                 <div class="shadow-box-head">
-                  <span class="shadow-kicker">最接近的临界副人格</span>
+                  <span class="shadow-kicker">最贴近的临界副人格</span>
                   <span id="latentCodeBadge" class="shadow-code-pill">ENTJ</span>
                 </div>
                 <p id="latentDesc" class="shadow-desc"></p>
               </div>
-              <div class="shadow-box shadow-box-dark">
+              <div class="shadow-box shadow-box-accent">
                 <div class="shadow-box-head">
                   <span id="shadowTitle" class="shadow-kicker">暗影面具</span>
                   <span id="shadowCodeBadge" class="shadow-code-pill">ENTP</span>
@@ -463,15 +493,14 @@
             </div>
           </div>
 
-          <!-- Sub-Tab 2: Daily Curated Quote Capsule -->
           <div id="capsuleQuotePane" class="capsule-pane hidden">
             <div class="quote-capsule">
               <span class="quote-mark" aria-hidden="true">“</span>
               <p id="dailyQuoteText" class="quote-text"></p>
               <div class="quote-footer">
-                <span id="dailyQuoteTag" class="quote-tag">INTJ · 专属灵签 #01</span>
+                <span id="dailyQuoteTag" class="quote-tag">INTJ · 灵签 01</span>
                 <div class="quote-actions">
-                  <button id="btnNextQuote" type="button" class="btn btn-subtle btn-sm">换一签 ↻</button>
+                  <button id="btnNextQuote" type="button" class="btn btn-outline btn-sm">再抽一签</button>
                   <button id="btnCopyQuote" type="button" class="btn btn-accent btn-sm">复制金句</button>
                 </div>
               </div>
@@ -479,11 +508,11 @@
           </div>
         </section>
 
-        <!-- BENTO 11 (12 cols): Scientific Rigor — 6-Step Form-M Checksum & 93-Item Audit -->
-        <section class="bento-card span-12 glass-card audit-bento">
+        <!-- BENTO 12 (12 cols): Complete Scientific Form-M 6-Step & 93-Item Audit -->
+        <section class="bento-card span-12 paper-card audit-bento">
           <details id="calcStepsDetails" class="calc-steps-card">
             <summary>
-              <span>Form-M 官方 6 步测算规则与四组恒等式校验明细</span>
+              <span>Form-M 官方 6 步测算规则与四组恒等式核验明细</span>
               <span class="summary-pill">E+I=21 · S+N=26 · T+F=24 · J+P=22 ✓</span>
             </summary>
             <div class="calc-steps-body">
@@ -511,7 +540,7 @@
                   <span class="step-title">原始量表 6 页纵向“小计”与合计统计</span>
                 </div>
                 <p id="step4Note" class="step-desc" style="margin-bottom: 10px;"></p>
-                <div style="overflow-x: auto;">
+                <div class="table-scroll">
                   <table class="sheet-table">
                     <thead>
                       <tr>
@@ -524,7 +553,7 @@
                         <th>F</th>
                         <th>J</th>
                         <th>P</th>
-                        <th>页内题数自检</th>
+                        <th>页内自检</th>
                       </tr>
                     </thead>
                     <tbody id="sheetTbody"></tbody>
@@ -558,10 +587,10 @@
             <div class="sheet-table-wrap">
               <div id="auditFilterTabs" class="filter-tabs">
                 <button type="button" class="filter-tab active" data-dim="ALL">全部题目 (93)</button>
-                <button type="button" class="filter-tab" data-dim="EI">E / I 精力方向 (21)</button>
-                <button type="button" class="filter-tab" data-dim="SN">S / N 认知方式 (26)</button>
-                <button type="button" class="filter-tab" data-dim="TF">T / F 判断方式 (24)</button>
-                <button type="button" class="filter-tab" data-dim="JP">J / P 生活态度 (22)</button>
+                <button type="button" class="filter-tab" data-dim="EI">E / I 精力 (21)</button>
+                <button type="button" class="filter-tab" data-dim="SN">S / N 认知 (26)</button>
+                <button type="button" class="filter-tab" data-dim="TF">T / F 判断 (24)</button>
+                <button type="button" class="filter-tab" data-dim="JP">J / P 生活 (22)</button>
               </div>
               <div class="audit-scroll">
                 <table class="audit-table">
@@ -569,7 +598,7 @@
                     <tr>
                       <th style="width: 68px;">题号</th>
                       <th>题目与已选选项</th>
-                      <th style="width: 100px;">量表计分键</th>
+                      <th style="width: 100px;">计分键</th>
                       <th style="width: 78px;">得分归属</th>
                     </tr>
                   </thead>
@@ -579,27 +608,26 @@
             </div>
           </details>
 
-          <!-- Report Action Bar -->
           <div class="report-action-bar">
-            <button id="btnCopySummary" type="button" class="btn btn-subtle">复制文字版总结（发微信）</button>
-            <button id="btnPrint" type="button" class="btn btn-subtle">打印 / 保存 PDF</button>
-            <button id="btnRetake" type="button" class="btn btn-ghost">重新开始测试</button>
+            <button id="btnCopySummary" type="button" class="btn btn-outline">复制文字版总结（发微信）</button>
+            <button id="btnPrint" type="button" class="btn btn-outline">打印 / 保存 PDF</button>
+            <button id="btnRetake" type="button" class="btn btn-ghost">重新测试</button>
           </div>
         </section>
       </div>
 
       <footer class="report-colophon">
-        <span>MBTI Form-M 93 题标准量表 · 所有运算均在本地浏览器完成，零数据上传</span>
+        <span>MBTI Form-M 93 题标准量表 · 所有数据仅存于本地浏览器，守护你的隐私边界</span>
       </footer>
     </div>
   </main>
 
-  <!-- Question Navigator Modal -->
+  <!-- Question Directory Modal -->
   <div id="navModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="navModalTitle">
-    <div class="modal-card glass-modal">
+    <div class="modal-card paper-modal">
       <div class="modal-header">
         <div>
-          <h3 id="navModalTitle">题目总览</h3>
+          <h3 id="navModalTitle">题目目录</h3>
           <p id="navSummary" class="modal-subtitle">已答 0 题 · 未答 93 题</p>
         </div>
         <div class="modal-header-actions">
@@ -613,26 +641,30 @@
     </div>
   </div>
 
-  <!-- Editorial Poster Studio Modal (3:4 Xiaohongshu / WeChat Card) -->
+  <!-- Editorial 3:4 Poster Studio Modal (3 Magazine Print Skins + Xiaohongshu Caption) -->
   <div id="posterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="posterModalTitle">
-    <div class="modal-card modal-poster glass-modal">
+    <div class="modal-card modal-poster paper-modal">
       <div class="modal-header">
         <div>
           <h3 id="posterModalTitle">专属人格海报工坊</h3>
-          <p class="modal-subtitle">1080 × 1440 (3:4) · 适配朋友圈与小红书</p>
+          <p class="modal-subtitle">1080 × 1440 (3:4 杂志比例) · 适配小红书与朋友圈</p>
         </div>
         <button id="btnClosePoster" type="button" class="btn btn-ghost btn-sm">关闭 ✕</button>
       </div>
       <div class="poster-modal-body">
         <div class="poster-toolbar">
-          <div class="seg-toggle" role="tablist" aria-label="海报风格切换">
-            <button id="btnPosterLight" type="button" class="seg-btn active" role="tab" aria-selected="true">瓷白画报</button>
-            <button id="btnPosterDark" type="button" class="seg-btn" role="tab" aria-selected="false">暗夜典藏</button>
+          <div class="seg-toggle" role="tablist" aria-label="海报纸质风格切换">
+            <button id="btnPosterPaper" type="button" class="seg-btn active" role="tab" aria-selected="true">纸笺诗集</button>
+            <button id="btnPosterGallery" type="button" class="seg-btn" role="tab" aria-selected="false">画廊极简</button>
+            <button id="btnPosterStudy" type="button" class="seg-btn" role="tab" aria-selected="false">深夜书房</button>
           </div>
-          <button id="btnDownloadPoster" type="button" class="btn btn-accent btn-sm">下载高清 PNG ↓</button>
         </div>
         <div class="poster-preview-stage">
           <canvas id="posterPreviewCanvas" width="1080" height="1440" aria-label="MBTI 专属人格海报预览"></canvas>
+        </div>
+        <div class="poster-bottom-actions">
+          <button id="btnCopyXhsCaption" type="button" class="btn btn-outline">复制小红书配文</button>
+          <button id="btnDownloadPoster" type="button" class="btn btn-accent">保存高清 PNG 海报 ↓</button>
         </div>
       </div>
     </div>
@@ -640,9 +672,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=2.0.0"></script>
-  <script src="profiles-rich.js?v=2.0.0"></script>
-  <script src="poster.js?v=2.0.0"></script>
-  <script src="app.js?v=2.0.0"></script>
+  <script src="data.js?v=3.0.0"></script>
+  <script src="profiles-rich.js?v=3.0.0"></script>
+  <script src="poster.js?v=3.0.0"></script>
+  <script src="app.js?v=3.0.0"></script>
 </body>
 </html>

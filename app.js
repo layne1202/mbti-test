@@ -29,12 +29,18 @@
   let autoAdvanceEnabled = true;
   let isViewingShared = false;
   let isReviewingMode = false;
+  let invitedByType = null;
   let lastResultData = null;
   let lastFunctionScores = null;
-  let selectedCompatType = null;
   let currentQuoteIdx = 0;
-  let posterThemeMode = "light";
+  let posterSkinMode = "paper";
   let milestoneNotified = { 25: false, 50: false, 75: false };
+
+  // Procedural Web Audio API gentle rain soundscape state (OFF by default, zero network files)
+  let audioCtx = null;
+  let audioGain = null;
+  let audioSource = null;
+  let isSoundOn = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -51,7 +57,153 @@
   }
 
   // =========================================================================
-  // 93-BIT COMPACT URL CODEC (16 URL-SAFE CHARS)
+  // PROCEDURAL CALM RAIN SOUNDSCAPE (100% OFFLINE WEB AUDIO API)
+  // =========================================================================
+  function toggleAmbientSound() {
+    const btn = $("btnAmbientSound");
+    const label = $("soundLabel");
+    if (!btn) return;
+
+    if (isSoundOn) {
+      try {
+        if (audioGain && audioCtx) {
+          audioGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+        }
+        setTimeout(() => {
+          try {
+            if (audioSource) audioSource.stop();
+          } catch (_) {}
+          audioSource = null;
+        }, 380);
+      } catch (_) {}
+      isSoundOn = false;
+      btn.setAttribute("aria-pressed", "false");
+      if (label) label.textContent = "静心雨声";
+      showToast("已关闭静心雨声");
+      return;
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        showToast("当前浏览器不支持氛围音效");
+        return;
+      }
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      // Generate 3-second seamless soft pink-noise buffer (gentle steady rain timbre)
+      const sampleRate = audioCtx.sampleRate;
+      const length = sampleRate * 3;
+      const buffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+        b6 = white * 0.115926;
+      }
+
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 920;
+
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 180;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + 0.6);
+
+      source.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(gain);
+      gain.connect(audioCtx.destination);
+      source.start();
+
+      audioSource = source;
+      audioGain = gain;
+      isSoundOn = true;
+      btn.setAttribute("aria-pressed", "true");
+      if (label) label.textContent = "雨声轻响";
+      showToast("已开启柔和雨声白噪音，祝你安静作答");
+    } catch (_) {
+      showToast("氛围音效启动失败，请重试");
+    }
+  }
+
+  // =========================================================================
+  // BESPOKE EDITORIAL SVG ORNAMENTS (LUNAR PHASE + 4 TEMPERAMENT EMBLEMS)
+  // =========================================================================
+  function renderLunarPhase(pct) {
+    const el = $("lunarPhaseIcon");
+    if (!el) return;
+    let inner = "";
+    if (pct < 12) {
+      inner = `<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>`;
+    } else if (pct < 38) {
+      inner = `<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><path d="M12 5a7 7 0 0 1 0 14a4.5 7 0 0 0 0-14Z" fill="currentColor"/>`;
+    } else if (pct < 65) {
+      inner = `<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><path d="M12 5a7 7 0 0 1 0 14Z" fill="currentColor"/>`;
+    } else if (pct < 96) {
+      inner = `<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><path d="M12 5a7 7 0 0 1 0 14a3.2 7 0 0 1 0-14Z" fill="currentColor"/>`;
+    } else {
+      inner = `<circle cx="12" cy="12" r="7" fill="currentColor"/>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none">${inner}</svg>`;
+  }
+
+  function renderTemperamentEmblem(temp) {
+    const el = $("temperamentEmblem");
+    if (!el) return;
+    const svgs = {
+      NT: `<svg viewBox="0 0 96 72" width="96" height="72" fill="none">
+        <circle cx="48" cy="36" r="24" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.42"/>
+        <circle cx="48" cy="36" r="14" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.55"/>
+        <path d="M48 6V66M18 36H78" stroke="currentColor" stroke-width="1" stroke-opacity="0.32"/>
+        <path d="M48 16L53 31L68 36L53 41L48 56L43 41L28 36L43 31Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.12"/>
+        <circle cx="48" cy="36" r="3" fill="currentColor"/>
+      </svg>`,
+      NF: `<svg viewBox="0 0 96 72" width="96" height="72" fill="none">
+        <circle cx="48" cy="36" r="23" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.35"/>
+        <path d="M48 56C48 36 58 22 72 18C66 34 58 46 48 56Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.12"/>
+        <path d="M48 56C48 38 38 24 26 22C31 36 39 47 48 56Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.08"/>
+        <path d="M48 14V58" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="48" cy="14" r="2.5" fill="currentColor"/>
+      </svg>`,
+      SJ: `<svg viewBox="0 0 96 72" width="96" height="72" fill="none">
+        <path d="M26 56V32C26 20 36 12 48 12C60 12 70 20 70 32V56" stroke="currentColor" stroke-width="1.35"/>
+        <path d="M34 56V33C34 25 40 20 48 20C56 20 62 25 62 33V56" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.5" fill="currentColor" fill-opacity="0.08"/>
+        <line x1="20" y1="56" x2="76" y2="56" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="48" cy="34" r="3.5" fill="currentColor"/>
+      </svg>`,
+      SP: `<svg viewBox="0 0 96 72" width="96" height="72" fill="none">
+        <path d="M18 48C28 40 38 40 48 48C58 56 68 56 78 48" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+        <path d="M22 56C31 50 40 50 48 56C56 62 65 62 74 56" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.45" stroke-linecap="round"/>
+        <circle cx="48" cy="30" r="11" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.14"/>
+        <path d="M48 11V15M66 30H70M26 30H30M61 17L64 14M32 14L35 17" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>`
+    };
+    el.innerHTML = svgs[temp] || svgs.NT;
+  }
+
+  // =========================================================================
+  // 93-BIT COMPACT URL CODEC (UNCHANGED)
   // =========================================================================
   function encodeAnswers93(ansObj) {
     let out = "";
@@ -61,9 +213,7 @@
         const bitIdx = g * 6 + b;
         if (bitIdx < questions.length) {
           const qid = questions[bitIdx].id;
-          if (ansObj[qid] === "B") {
-            val |= 1 << (5 - b);
-          }
+          if (ansObj[qid] === "B") val |= 1 << (5 - b);
         }
       }
       out += B64_ALPHABET[val];
@@ -81,8 +231,7 @@
         const bitIdx = g * 6 + b;
         if (bitIdx < questions.length) {
           const qid = questions[bitIdx].id;
-          const isB = ((idx >> (5 - b)) & 1) === 1;
-          decoded[qid] = isB ? "B" : "A";
+          decoded[qid] = ((idx >> (5 - b)) & 1) === 1 ? "B" : "A";
         }
       }
     }
@@ -90,7 +239,7 @@
   }
 
   // =========================================================================
-  // SAFE STORAGE & UI HELPERS
+  // STORAGE & VIEW HELPERS
   // =========================================================================
   function loadSaved() {
     try {
@@ -210,11 +359,18 @@
       cnTitle: lp.name || typeCode,
       enTitle: typeCode,
       rarity: "~6%",
-      keywords: ["标准偏好", "独立心智", "平衡潜能"],
+      keywords: ["真实偏好", "独立心智", "内在平衡"],
       soulLine: lp.tagline || "",
       summary: lp.summary || "",
       strengths: lp.strengths || [],
       blindspots: lp.growth || [],
+      sensory: {
+        colorName: "温润米白",
+        colorHex: "#8C7D6B",
+        scent: "雪松与旧书纸香",
+        music: "轻柔钢琴独奏",
+        drink: "温热清茶"
+      },
       career: { style: "", fields: [], environment: "" },
       relationships: { social: "", intimacy: "", bestMatches: ["ENFP", "INFJ"], advice: "" },
       stress: { trigger: "", grip: "", recovery: [] },
@@ -225,7 +381,7 @@
   }
 
   // =========================================================================
-  // CORE FORM-M SCORING ENGINE (STRICT CHECKSUMS + TIE-BREAKERS)
+  // CORE FORM-M SCORING ENGINE (100% UNCHANGED)
   // =========================================================================
   function computeFromTotals(totals, pageSubtotals, itemRecords) {
     const ei = totals.E + totals.I;
@@ -334,7 +490,6 @@
     return computeFromTotals(totals, pageSubtotals, itemRecords);
   }
 
-  // Quantitative 8-function strength derivation (0..100) from exact Form-M scores + Jungian stack
   function computeFunctionScores(res) {
     const t = res.totals;
     const pE = t.E / 21;
@@ -355,13 +510,10 @@
       Fe: 32 + pF * 36 + pE * 18
     };
 
-    // Weight conscious stack hierarchy cleanly without distorting empirical Form-M tilt
     const stack = stacksMap[res.typeCode] || [];
     const stackBonus = [20, 13, 4, -8];
     stack.forEach((fn, idx) => {
-      if (typeof raw[fn] === "number") {
-        raw[fn] += stackBonus[idx];
-      }
+      if (typeof raw[fn] === "number") raw[fn] += stackBonus[idx];
     });
 
     const out = {};
@@ -372,15 +524,15 @@
   }
 
   // =========================================================================
-  // VIEW 2: IMMERSIVE QUIZ RENDERER & MILESTONES
+  // VIEW 2: SERENE LUNAR-PHASE QUIZ ENGINE
   // =========================================================================
-  function getMilestoneMessage(done, pct) {
-    if (done === 0) return "凭第一感觉作答，无需反复推敲";
-    if (pct >= 100) return "93 题全部完成 · 点击即可解锁深度人格报告";
-    if (pct >= 75) return "最后冲刺阶段 · 你的完整认知画像即将揭晓";
-    if (pct >= 50) return "已过半程 · 你的四维倾向与八维轮廓正在成形";
-    if (pct >= 25) return "已完成 1/4 · 保持轻松直觉，答案最贴近本真";
-    return "盲测模式运行中 · 进度实时保存于本地浏览器";
+  function getLunarMilestoneMessage(done, pct) {
+    if (done === 0) return "新月伊始 · 放松心情，凭第一直觉作答";
+    if (pct >= 100) return "满月已成 · 九十三题圆满完成，点击开启你的画报";
+    if (pct >= 75) return "盈凸渐圆 · 最后四分之一，你的完整画像即将呈现";
+    if (pct >= 50) return "半轮盈照 · 已走过一半，内心轮廓正慢慢清晰";
+    if (pct >= 25) return "上弦微明 · 已过四分之一，保持轻松自然的节奏";
+    return "蛾眉初见 · 进度自动留在本地，不必匆忙";
   }
 
   function updateProgressMeta(checkMilestoneToast) {
@@ -390,26 +542,27 @@
     const remaining = total - done;
     const estMins = Math.max(1, Math.ceil((remaining * 6.2) / 60));
 
+    renderLunarPhase(pct);
     $("counterText").textContent = `${currentIndex + 1} / ${total}`;
     $("progressFill").style.width = `${pct}%`;
     $("progressBar").setAttribute("aria-valuenow", String(done));
-    $("answeredPill").textContent = `已答 ${done} / ${total} (${pct}%)`;
-    $("etaText").textContent = remaining === 0 ? "已全部完成" : `约剩 ${estMins} 分钟`;
+    $("answeredPill").textContent =
+      remaining === 0 ? `已答 ${done} / ${total} · 全部完成` : `已答 ${done} / ${total} · 约剩 ${estMins} 分钟`;
 
     const noteEl = $("milestoneNote");
-    noteEl.textContent = getMilestoneMessage(done, pct);
+    noteEl.textContent = getLunarMilestoneMessage(done, pct);
     noteEl.classList.toggle("highlight", pct >= 25);
 
     if (checkMilestoneToast && !isReviewingMode) {
       if (pct >= 25 && pct < 50 && !milestoneNotified[25]) {
         milestoneNotified[25] = true;
-        showToast("已走过 25% · 保持第一直觉，状态很棒！");
+        showToast("上弦微明（25%）· 保持直觉，答案最贴近本真");
       } else if (pct >= 50 && pct < 75 && !milestoneNotified[50]) {
         milestoneNotified[50] = true;
-        showToast("已完成一半（50%）· 你的心智模型正在浮现");
+        showToast("半轮盈照（50%）· 已过半程，心智轮廓正在浮现");
       } else if (pct >= 75 && pct < 100 && !milestoneNotified[75]) {
         milestoneNotified[75] = true;
-        showToast("已达 75% · 最后 23 题即可解锁完整画像！");
+        showToast("盈凸渐圆（75%）· 最后 23 题即可解锁完整画报");
       }
     }
 
@@ -418,8 +571,8 @@
       const span = finishBtn.querySelector("span");
       if (span) {
         span.textContent = isReviewingMode
-          ? "已完成全部 93 题 · 更新并查看深度报告"
-          : "已完成全部 93 题 · 生成深度人格报告";
+          ? "已完成全部 93 题 · 更新并查看深度画报"
+          : "满月已成 · 查看你的深度人格画报";
       }
     }
   }
@@ -436,7 +589,7 @@
     const done = answeredCount();
     const stage = $("questionStage");
     const applyContent = () => {
-      $("qNumBadge").textContent = `QUESTION ${String(q.id).padStart(2, "0")} / 93`;
+      $("qNumBadge").textContent = `第 ${String(q.id).padStart(2, "0")} 题 · 共 93 题`;
       const stemEl = $("qStem");
       const wrapEl = $("optionsWrap");
 
@@ -462,7 +615,7 @@
       $("optBtnB").setAttribute("aria-pressed", String(isB));
 
       const statusTag = $("qAnsweredTag");
-      statusTag.textContent = isA ? "已选 A" : isB ? "已选 B" : "待作答";
+      statusTag.textContent = isA ? "已选 A" : isB ? "已选 B" : "待选择";
       statusTag.classList.toggle("done", isA || isB);
 
       $("btnPrev").disabled = currentIndex === 0;
@@ -476,7 +629,7 @@
       setTimeout(() => {
         applyContent();
         stage.classList.remove(cls);
-      }, 125);
+      }, 130);
     } else {
       applyContent();
     }
@@ -510,7 +663,7 @@
           showCalculatedResult();
         }, 320);
       } else {
-        showToast("修改已保存，点击下方按钮更新报告");
+        showToast("修改已保存，点击下方按钮更新画报");
       }
       return;
     }
@@ -528,11 +681,11 @@
         if (missIdx !== -1) {
           currentIndex = missIdx;
           saveProgress();
-          showToast(`还有未答题目，已为您定位至第 ${questions[missIdx].id} 题`);
+          showToast(`还有未答题目，已为你定位至第 ${questions[missIdx].id} 题`);
           renderQuestion("next");
         }
       }
-    }, 210);
+    }, 220);
   }
 
   function showCalculatedResult() {
@@ -553,15 +706,47 @@
   }
 
   // =========================================================================
-  // VIEW 3: INTERACTIVE SVG RADAR CHART (JUNGIAN 8 FUNCTIONS)
+  // VIEW 3: SENSORY CARD & INTERACTIVE SVG RADAR
   // =========================================================================
+  function renderSensoryCard(prof) {
+    const s = prof.sensory || {
+      colorName: "素纸月白",
+      colorHex: "#7A7065",
+      scent: "松木与旧书纸香",
+      music: "舒缓钢琴小品",
+      drink: "温热清茶"
+    };
+    $("sensoryGrid").innerHTML = `
+      <div class="sensory-item">
+        <span class="sensory-label">灵魂代表色</span>
+        <div class="sensory-value">
+          <span class="sensory-swatch" style="background:${escapeHtml(s.colorHex)}"></span>
+          <span>${escapeHtml(s.colorName)}</span>
+        </div>
+        <span class="sensory-sub">${escapeHtml(s.colorHex)}</span>
+      </div>
+      <div class="sensory-item">
+        <span class="sensory-label">专属气味意象</span>
+        <div class="sensory-value">${escapeHtml(s.scent)}</div>
+      </div>
+      <div class="sensory-item">
+        <span class="sensory-label">同频听觉旋律</span>
+        <div class="sensory-value">${escapeHtml(s.music)}</div>
+      </div>
+      <div class="sensory-item">
+        <span class="sensory-label">灵魂陪伴饮品</span>
+        <div class="sensory-value">${escapeHtml(s.drink)}</div>
+      </div>
+    `;
+  }
+
   function renderRadarChart(fnScores, typeCode) {
     const wrap = $("radarChartWrap");
     const stack = stacksMap[typeCode] || [];
-    const size = 310;
+    const size = 306;
     const cx = size / 2;
     const cy = size / 2;
-    const maxR = 104;
+    const maxR = 102;
     const step = (Math.PI * 2) / RADAR_ORDER.length;
 
     const ringPolys = [0.35, 0.68, 1.0]
@@ -570,15 +755,13 @@
           const ang = -Math.PI / 2 + i * step;
           return `${(cx + Math.cos(ang) * maxR * ratio).toFixed(1)},${(cy + Math.sin(ang) * maxR * ratio).toFixed(1)}`;
         }).join(" ");
-        return `<polygon points="${pts}" fill="none" stroke="rgba(15,23,42,0.08)" stroke-width="1" />`;
+        return `<polygon points="${pts}" fill="none" stroke="rgba(46,38,30,0.09)" stroke-width="1" />`;
       })
       .join("");
 
     const spokes = RADAR_ORDER.map((_, i) => {
       const ang = -Math.PI / 2 + i * step;
-      const x2 = (cx + Math.cos(ang) * maxR).toFixed(1);
-      const y2 = (cy + Math.sin(ang) * maxR).toFixed(1);
-      return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(15,23,42,0.07)" stroke-width="1" />`;
+      return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * maxR).toFixed(1)}" y2="${(cy + Math.sin(ang) * maxR).toFixed(1)}" stroke="rgba(46,38,30,0.075)" stroke-width="1" />`;
     }).join("");
 
     const dataPts = RADAR_ORDER.map((code, i) => {
@@ -605,9 +788,10 @@
           y="${p.ly.toFixed(1)}"
           text-anchor="middle"
           dominant-baseline="central"
-          font-size="12"
-          font-weight="${p.isStack ? "800" : "600"}"
-          fill="${p.isStack ? "var(--accent)" : "#64748b"}"
+          font-size="12.5"
+          font-family="var(--font-serif)"
+          font-weight="${p.isStack ? "700" : "600"}"
+          fill="${p.isStack ? "var(--accent)" : "#847a6f"}"
           style="cursor:pointer"
           data-fn="${p.code}"
         >${p.code}</text>`
@@ -621,9 +805,9 @@
           class="radar-node"
           cx="${p.x.toFixed(1)}"
           cy="${p.y.toFixed(1)}"
-          r="${p.isStack ? "5.2" : "3.6"}"
-          fill="${p.isStack ? "var(--accent)" : "#94a3b8"}"
-          stroke="#ffffff"
+          r="${p.isStack ? "5" : "3.5"}"
+          fill="${p.isStack ? "var(--accent)" : "#a69c91"}"
+          stroke="#fffefb"
           stroke-width="2"
           data-fn="${p.code}"
         />`
@@ -634,7 +818,7 @@
       <svg class="radar-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="荣格八维认知功能雷达图">
         ${ringPolys}
         ${spokes}
-        <polygon points="${polyStr}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="${polyStr}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" />
         ${nodes}
         ${labels}
       </svg>
@@ -644,7 +828,7 @@
       const info = fnMetaMap[code] || { cn: code, desc: "" };
       const score = fnScores[code] || 0;
       const roleIdx = stack.indexOf(code);
-      const roleTag = roleIdx >= 0 ? ` · ${STACK_ROLES[roleIdx]}` : " · 暗影维度";
+      const roleTag = roleIdx >= 0 ? ` · ${STACK_ROLES[roleIdx]}` : " · 暗影功能";
       $("radarActiveDetail").innerHTML = `
         <span class="radar-detail-code">${code} ${score}</span>
         <span class="radar-detail-text"><strong>${info.cn}${roleTag}</strong>：${info.desc}</span>
@@ -661,7 +845,7 @@
   }
 
   // =========================================================================
-  // VIEW 3: SOUL COMPATIBILITY ENGINE (16 x 16)
+  // VIEW 3: SOUL COMPATIBILITY ENGINE
   // =========================================================================
   function evaluateCompatibility(myCode, otherCode) {
     const myProf = getProfile(myCode);
@@ -677,17 +861,10 @@
     const sameTF = myCode[2] === otherCode[2];
     const sameJP = myCode[3] === otherCode[3];
 
-    // Check Jungian Hero-Auxiliary mirroring (e.g. Ni <-> Ne, Te <-> Ti)
     const mirrorDom =
-      myStack[0] &&
-      otherStack[0] &&
-      myStack[0][0] === otherStack[0][0] &&
-      myStack[0][1] !== otherStack[0][1];
+      myStack[0] && otherStack[0] && myStack[0][0] === otherStack[0][0] && myStack[0][1] !== otherStack[0][1];
     const mirrorAux =
-      myStack[1] &&
-      otherStack[1] &&
-      myStack[1][0] === otherStack[1][0] &&
-      myStack[1][1] !== otherStack[1][1];
+      myStack[1] && otherStack[1] && myStack[1][0] === otherStack[1][0] && myStack[1][1] !== otherStack[1][1];
 
     let friend = 68;
     let love = 66;
@@ -745,44 +922,42 @@
     const overall = Math.round(friend * 0.34 + love * 0.36 + work * 0.3);
 
     let tier = "差异互补 · 慢热成长";
-    let headline = `你们在认知视角上存在差异，彼此能打开对方看不见的盲区。`;
+    let headline = `你们在感知世界的方式上各有侧重，彼此能照亮对方未曾留意的盲区。`;
     if (isSelf) {
-      tier = "同频镜像 · 深度懂你";
-      headline = `高度一致的认知频率让你们几乎无需解释就能秒懂彼此，但需警惕共同盲区。`;
+      tier = "同频镜像 · 无需多言";
+      headline = `极高的思维频率让你们轻易秒懂彼此，也适合互相提醒共同的盲区。`;
     } else if (overall >= 90) {
       tier = "黄金互补 · 灵魂共振";
-      headline = `极佳的认知功能咬合度：${myCode} 与 ${otherCode} 既能同频对话，又在行动与视角上天然互补。`;
+      headline = `难得的认知功能咬合：${myCode} 与 ${otherCode} 既能畅谈深层话题，又在行动与视角上自然互补。`;
     } else if (overall >= 82) {
       tier = "高能同盟 · 默契搭档";
-      headline = `沟通顺畅且彼此欣赏，在深度交流与项目协作中都能激发出稳定默契。`;
+      headline = `彼此欣赏、沟通轻盈，在长谈与共事中都很容易建立稳定信任。`;
     } else if (overall >= 74) {
       tier = "视角碰撞 · 互为启发";
-      headline = `你们的思考路径各有侧重，把分歧视为拼图而非对立，反而能形成强悍组合。`;
+      headline = `把分歧视为拼图而非对立，反而能在合作与相处里收获意外惊喜。`;
     }
 
     const tips = [];
     if (!sameSN) {
       tips.push(
         myCode[1] === "N"
-          ? `沟通时多给出具体事实与落地步骤，帮助偏实感的 ${otherCode} 快速对齐预期`
-          : `讨论蓝图时先给偏直觉的 ${otherCode} 留出构想空间，再一起收束细节`
+          ? `沟通时多给出具体例子与节奏节点，帮偏实感的 ${otherCode} 安心对齐`
+          : `讨论远景时先给偏直觉的 ${otherCode} 留出畅想空间，再一起落实细节`
       );
     } else {
-      tips.push(`双方共享${myCode[1] === "N" ? "直觉 N" : "实感 S"}频道，天然容易聊到一起`);
+      tips.push(`双方共享${myCode[1] === "N" ? "直觉 N" : "实感 S"}频道，天然容易聊到一处`);
     }
-
     if (!sameTF) {
       tips.push(
         myCode[2] === "T"
-          ? `提出客观建议前先回应 ${otherCode} 的情绪感受，会极大提升沟通温度`
-          : `面对 ${otherCode} 直白的逻辑分析时，不必过度视为否定个人价值`
+          ? `给出建议前先接住 ${otherCode} 的情绪，能让沟通变得柔软许多`
+          : `面对 ${otherCode} 直接的理性剖析时，不必过度视为否定个人心意`
       );
     }
-
     if (!sameJP) {
-      tips.push(`在日程与决策节奏上提前约定“截止点与弹性区”，兼顾秩序与自由`);
+      tips.push(`在计划与即兴之间提前约定“共同截止点与自由留白区”`);
     } else if (!sameEI) {
-      tips.push(`一外向一内向的能量差恰能互相充电，记得尊重彼此的社交与独处配额`);
+      tips.push(`一外向一内向的能量节奏正好互补，记得尊重彼此的独处与社交配额`);
     }
 
     return {
@@ -798,7 +973,6 @@
   }
 
   function renderCompatExplorer(myCode, targetCode) {
-    selectedCompatType = targetCode;
     const myProf = getProfile(myCode);
     const bestSet = new Set(myProf.relationships.bestMatches || []);
 
@@ -807,7 +981,7 @@
       selector.dataset.boundType = myCode;
       selector.innerHTML = ALL_16_TYPES.map((code) => {
         const isBest = bestSet.has(code);
-        return `<button type="button" class="compat-type-btn ${isBest ? "is-best" : ""}" data-code="${code}" title="${code} ${getProfile(code).cnTitle}${isBest ? "（高契合拍档）" : ""}">${code}</button>`;
+        return `<button type="button" class="compat-type-btn ${isBest ? "is-best" : ""}" data-code="${code}" title="${code} ${getProfile(code).cnTitle}${isBest ? "（灵魂高默契拍档）" : ""}">${code}</button>`;
       }).join("");
 
       selector.querySelectorAll(".compat-type-btn").forEach((btn) => {
@@ -824,7 +998,8 @@
     });
 
     const data = evaluateCompatibility(myCode, targetCode);
-    $("compatPairTag").textContent = `${myCode} × ${targetCode}（${data.otherName}）`;
+    const inviteTag = invitedByType && targetCode === invitedByType ? " · 邀请好友" : "";
+    $("compatPairTag").textContent = `${myCode} × ${targetCode}（${data.otherName}${inviteTag}）`;
     $("compatTierTitle").textContent = data.tier;
     $("compatHeadline").textContent = data.headline;
     $("compatOverallScore").textContent = String(data.overall);
@@ -838,10 +1013,9 @@
   }
 
   // =========================================================================
-  // VIEW 3: INTERACTIVE BLIND-BOX (HIDDEN SUB-PERSONA + DAILY QUOTE)
+  // VIEW 3: BLIND-BOX & FULL BENTO RENDERER
   // =========================================================================
   function computeLatentSubPersona(res) {
-    // Find the dichotomy with the smallest relative margin
     let closest = res.dichotomies[0];
     let minRatio = Infinity;
     for (const d of res.dichotomies) {
@@ -851,8 +1025,7 @@
         closest = d;
       }
     }
-    const flippedLetter =
-      closest.winner === closest.leftCode ? closest.rightCode : closest.leftCode;
+    const flippedLetter = closest.winner === closest.leftCode ? closest.rightCode : closest.leftCode;
     const idxMap = { EI: 0, SN: 1, TF: 2, JP: 3 };
     const chars = res.typeCode.split("");
     chars[idxMap[closest.key]] = flippedLetter;
@@ -864,8 +1037,8 @@
       code: latentCode,
       desc:
         diff <= 3
-          ? `你在「${closest.title}」维度两极仅差 ${diff} 分，呈现出极强的双面弹性——在特定情境下你会自然切换为 ${latentCode}（${latentProf.cnTitle}）的思维模式。`
-          : `在你的四个维度中，「${closest.title}」的相对分差最小（${diff} 分），当外部角色需要时，${latentCode}（${latentProf.cnTitle}）是你最容易调用的第二面具。`
+          ? `你在「${closest.title}」维度两极仅差 ${diff} 分，呈现出细腻的双面弹性——在特定情境中，你会自然切换到 ${latentCode}（${latentProf.cnTitle}）的视角。`
+          : `在四个维度中，「${closest.title}」的相对分差最小（${diff} 分），当生活角色需要时，${latentCode}（${latentProf.cnTitle}）是你最容易调用的隐藏副人格。`
     };
   }
 
@@ -876,23 +1049,18 @@
     qTextEl.style.opacity = "0";
     setTimeout(() => {
       qTextEl.textContent = quotes[safeIdx];
-      $("dailyQuoteTag").textContent = `${prof.code} · 专属灵签 #0${safeIdx + 1}`;
+      $("dailyQuoteTag").textContent = `${prof.code} · 灵签 0${safeIdx + 1}`;
       qTextEl.style.opacity = "1";
     }, 100);
   }
 
-  // =========================================================================
-  // VIEW 3: AUDIT TABLE & FULL BENTO REPORT RENDERER
-  // =========================================================================
   function renderAuditTable(itemRecords, filterDim) {
     const tbody = $("auditTbody");
     tbody.innerHTML = "";
     if (!itemRecords || !itemRecords.length) return;
 
     const filtered =
-      filterDim === "ALL"
-        ? itemRecords
-        : itemRecords.filter((rec) => rec.dimKey === filterDim);
+      filterDim === "ALL" ? itemRecords : itemRecords.filter((rec) => rec.dimKey === filterDim);
 
     tbody.innerHTML = filtered
       .map((rec) => {
@@ -900,7 +1068,7 @@
         const stemLabel = q.stem ? escapeHtml(q.stem) : "词对直觉迫选";
         return `
           <tr>
-            <td><strong>#${q.id}</strong> <span style="color:#94a3b8;font-size:11px;">P${q.page}</span></td>
+            <td><strong>#${q.id}</strong> <span style="color:#a69c91;font-size:11px;">P${q.page}</span></td>
             <td>
               <span class="audit-q-stem">${stemLabel}</span>
               <span class="audit-chosen">已选 ${rec.choice}：${escapeHtml(rec.chosenText)}</span>
@@ -913,14 +1081,16 @@
       .join("");
   }
 
+  function getBaseUrl() {
+    return window.location.protocol === "file:"
+      ? "https://c6si.com/mbti/"
+      : window.location.origin + window.location.pathname;
+  }
+
   function buildShareUrl(res) {
     const t = res.totals;
     const code = [t.E, t.I, t.S, t.N, t.T, t.F, t.J, t.P].join(".");
-    const base =
-      window.location.protocol === "file:"
-        ? "https://c6si.com/mbti/"
-        : window.location.origin + window.location.pathname;
-    let url = `${base}?r=${code}`;
+    let url = `${getBaseUrl()}?r=${code}`;
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       const ansMap = {};
       res.itemRecords.forEach((rec) => {
@@ -938,17 +1108,16 @@
     lastFunctionScores = fnScores;
     currentQuoteIdx = 0;
 
-    // Apply dynamic 4-temperament accent palette
     const tempKey = (prof.temperament || "NT").toLowerCase();
     document.body.setAttribute("data-temperament", tempKey);
 
     $("sharedBanner").classList.toggle("show", !!sharedMode);
     $("btnEditAnswers").style.display = sharedMode ? "none" : "inline-flex";
 
-    // BENTO 1: Hero Identity
+    // BENTO 1: Monograph Cover
     const tempMeta = tempMetaMap[prof.temperament] || { badge: prof.temperament };
     $("resGroupPill").textContent = tempMeta.badge;
-    $("resRarityPill").textContent = `人群占比 ${prof.rarity}`;
+    $("resRarityPill").textContent = `人群占比约 ${prof.rarity}`;
     $("resCode").textContent = prof.code;
     $("resName").textContent = prof.cnTitle;
     $("resEnTitle").textContent = prof.enTitle;
@@ -956,6 +1125,8 @@
     $("resKeywords").innerHTML = (prof.keywords || [])
       .map((kw) => `<span class="keyword-tag"># ${escapeHtml(kw)}</span>`)
       .join("");
+
+    renderTemperamentEmblem(prof.temperament);
 
     const stack = stacksMap[prof.code] || [];
     $("heroMiniStack").innerHTML = stack
@@ -970,7 +1141,10 @@
       })
       .join("");
 
-    // BENTO 2: Four Dichotomies
+    // BENTO 2: Sensory Aesthetic Card
+    renderSensoryCard(prof);
+
+    // BENTO 3: Four Dichotomies
     const dichContainer = $("dichList");
     dichContainer.innerHTML = "";
     for (const d of res.dichotomies) {
@@ -1000,7 +1174,7 @@
       dichContainer.appendChild(card);
     }
 
-    // BENTO 3: Radar Chart + Cognitive Stack List
+    // BENTO 4: Radar & Cognitive Stack
     renderRadarChart(fnScores, prof.code);
     $("cognitiveStackList").innerHTML = stack
       .map((fn, idx) => {
@@ -1020,23 +1194,19 @@
       })
       .join("");
 
-    // BENTO 4: Deep Portrait + Strengths / Blindspots
+    // BENTO 5: Portrait & Strengths / Blindspots
     $("resSummary").textContent = prof.summary;
-    $("resStrengths").innerHTML = (prof.strengths || [])
-      .map((item) => `<li>${escapeHtml(item)}</li>`)
-      .join("");
-    $("resGrowth").innerHTML = (prof.blindspots || [])
-      .map((item) => `<li>${escapeHtml(item)}</li>`)
-      .join("");
+    $("resStrengths").innerHTML = (prof.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+    $("resGrowth").innerHTML = (prof.blindspots || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
 
-    // BENTO 5: Career & Work
+    // BENTO 6: Career
     $("resCareerStyle").textContent = prof.career.style;
     $("resCareerFields").innerHTML = (prof.career.fields || [])
       .map((f) => `<span class="soft-chip">${escapeHtml(f)}</span>`)
       .join("");
     $("resCareerEnv").textContent = prof.career.environment;
 
-    // BENTO 6: Relationships
+    // BENTO 7: Relationships
     $("resRelSocial").textContent = prof.relationships.social;
     $("resRelIntimacy").textContent = prof.relationships.intimacy;
     $("resRelAdvice").textContent = prof.relationships.advice;
@@ -1049,20 +1219,19 @@
       .join("");
     matchWrap.querySelectorAll(".match-jump-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const mCode = btn.getAttribute("data-match");
-        renderCompatExplorer(prof.code, mCode);
+        renderCompatExplorer(prof.code, btn.getAttribute("data-match"));
         $("compatSection").scrollIntoView({ behavior: "smooth", block: "center" });
       });
     });
 
-    // BENTO 7: Stress & Recovery
+    // BENTO 8: Stress & Recovery
     $("resStressTrigger").textContent = prof.stress.trigger;
     $("resStressGrip").textContent = prof.stress.grip;
     $("resStressRecovery").innerHTML = (prof.stress.recovery || [])
       .map((r) => `<li>${escapeHtml(r)}</li>`)
       .join("");
 
-    // BENTO 8: Iconic Figures
+    // BENTO 9: Iconic Figures
     $("resFigures").innerHTML = (prof.figures || [])
       .map(
         (fig) => `
@@ -1074,11 +1243,14 @@
       )
       .join("");
 
-    // BENTO 9: Compatibility Explorer (default to first bestMatch)
-    const defaultPartner = (prof.relationships.bestMatches && prof.relationships.bestMatches[0]) || "ENFP";
+    // BENTO 10: Compatibility Explorer (auto-locks onto invited friend if ?invite=TYPE was used!)
+    const defaultPartner =
+      (invitedByType && ALL_16_TYPES.includes(invitedByType) ? invitedByType : null) ||
+      (prof.relationships.bestMatches && prof.relationships.bestMatches[0]) ||
+      "ENFP";
     renderCompatExplorer(prof.code, defaultPartner);
 
-    // BENTO 10: Blind-Box (reset shadow lock + hydrate latent/shadow + quote)
+    // BENTO 11: Blind-Box
     $("shadowLocked").classList.remove("hidden");
     $("shadowRevealed").classList.add("hidden");
     const latent = computeLatentSubPersona(res);
@@ -1089,7 +1261,7 @@
     $("shadowDesc").textContent = prof.shadow.shadowDesc;
     renderQuoteCapsule(prof);
 
-    // BENTO 11: 6-Step Form-M Checksum & 93-Item Audit
+    // BENTO 12: Form-M 6-Step & 93-Item Audit
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       let countA = 0;
       let countB = 0;
@@ -1122,7 +1294,7 @@
         tr.innerHTML =
           `<td>${pageRanges[p]}</td>` +
           COLS.map((c) => `<td>${sub[c]}</td>`).join("") +
-          `<td style="color:#0f766e;font-weight:700;">${rowSum} / ${expSum} ✓</td>`;
+          `<td style="color:var(--accent);font-weight:700;">${rowSum} / ${expSum} ✓</td>`;
         tbody.appendChild(tr);
       }
     } else {
@@ -1179,7 +1351,7 @@
   }
 
   // =========================================================================
-  // MODALS: NAVIGATOR + POSTER STUDIO
+  // MODALS: NAVIGATOR & 3-SKIN POSTER STUDIO
   // =========================================================================
   function openNavModal() {
     cancelAutoAdvance();
@@ -1250,8 +1422,25 @@
         functionScores: lastFunctionScores || computeFunctionScores(lastResultData),
         activeQuote
       },
-      posterThemeMode
+      posterSkinMode
     );
+  }
+
+  function setPosterSkin(skin) {
+    posterSkinMode = skin;
+    const map = {
+      paper: $("btnPosterPaper"),
+      gallery: $("btnPosterGallery"),
+      study: $("btnPosterStudy")
+    };
+    Object.keys(map).forEach((k) => {
+      const btn = map[k];
+      if (!btn) return;
+      const active = k === skin;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    redrawPosterPreview();
   }
 
   function openPosterModal() {
@@ -1265,7 +1454,7 @@
   }
 
   // =========================================================================
-  // COPY & SHARED URL FLOW
+  // COPY, INVITE & URL PARSING
   // =========================================================================
   function copyText(text, successMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1292,6 +1481,19 @@
       showToast("复制失败，请手动长按复制");
     }
     document.body.removeChild(ta);
+  }
+
+  function checkInviteParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const inv = (params.get("invite") || "").toUpperCase();
+      if (ALL_16_TYPES.includes(inv)) {
+        invitedByType = inv;
+        const p = getProfile(inv);
+        $("inviteText").textContent = `你的好友（${inv} · ${p.cnTitle}）邀请你测测你们的灵魂契合度`;
+        $("inviteBanner").classList.add("show");
+      }
+    } catch (_) {}
   }
 
   function checkSharedUrl() {
@@ -1351,9 +1553,9 @@
     if (tempCount > 0 && tempCount <= questions.length) {
       $("resumeInfo").textContent =
         tempCount === questions.length
-          ? "检测到您已完成全部 93 题作答记录"
+          ? "检测到你已完成全部 93 题作答记录"
           : `检测到上次未完成的进度（已答 ${tempCount} / 93 题）`;
-      $("btnResume").textContent = tempCount === questions.length ? "查看深度报告" : "继续作答";
+      $("btnResume").textContent = tempCount === questions.length ? "查看画报" : "继续作答";
       banner.classList.add("show");
     } else {
       banner.classList.remove("show");
@@ -1362,7 +1564,7 @@
 
   function startFreshTest() {
     cancelAutoAdvance();
-    if (window.location.search) {
+    if (window.location.search && !invitedByType) {
       try {
         window.history.replaceState({}, "", window.location.pathname);
       } catch (_) {}
@@ -1414,6 +1616,7 @@
       });
     }
 
+    $("btnAmbientSound").addEventListener("click", toggleAmbientSound);
     $("btnStart").addEventListener("click", startFreshTest);
     $("btnResume").addEventListener("click", resumeSavedTest);
     $("btnDiscardResume").addEventListener("click", () => {
@@ -1444,7 +1647,7 @@
 
     $("btnFinishNow").addEventListener("click", showCalculatedResult);
 
-    // Navigator modal
+    // Directory modal
     $("btnOpenNav").addEventListener("click", openNavModal);
     $("btnCloseNav").addEventListener("click", closeNavModal);
     $("btnJumpMissing").addEventListener("click", () => {
@@ -1459,7 +1662,7 @@
       if (e.target === $("navModal")) closeNavModal();
     });
 
-    // Cognitive Radar / Stack tabs
+    // Radar / Stack switch
     $("btnTabRadar").addEventListener("click", () => {
       $("btnTabRadar").classList.add("active");
       $("btnTabRadar").setAttribute("aria-selected", "true");
@@ -1477,7 +1680,18 @@
       $("radarPane").classList.add("hidden");
     });
 
-    // Blind-box Capsule tabs + interactions
+    // Invite Friend to Compare Compatibility
+    $("btnInviteCompare").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const prof = getProfile(lastResultData.typeCode);
+      const inviteUrl = `${getBaseUrl()}?invite=${prof.code}`;
+      copyText(
+        `我是 ${prof.code}（${prof.cnTitle}），来测测我们的 MBTI 灵魂契合度吧：${inviteUrl}`,
+        "已复制好友默契测试邀请链接，发给 TA 测完即刻对比！"
+      );
+    });
+
+    // Blind-box Capsule
     $("btnCapsuleShadow").addEventListener("click", () => {
       $("btnCapsuleShadow").classList.add("active");
       $("btnCapsuleShadow").setAttribute("aria-selected", "true");
@@ -1494,60 +1708,64 @@
       $("capsuleQuotePane").classList.remove("hidden");
       $("capsuleShadowPane").classList.add("hidden");
     });
-
     $("btnRevealShadow").addEventListener("click", () => {
       $("shadowLocked").classList.add("hidden");
       $("shadowRevealed").classList.remove("hidden");
-      showToast("隐藏副人格与暗影面具已解锁 ✦");
+      showToast("隐藏副人格与暗影面具已揭晓");
     });
-
     $("btnNextQuote").addEventListener("click", () => {
       if (!lastResultData) return;
       currentQuoteIdx += 1;
       renderQuoteCapsule(getProfile(lastResultData.typeCode));
     });
-
     $("btnCopyQuote").addEventListener("click", () => {
       if (!lastResultData) return;
       const prof = getProfile(lastResultData.typeCode);
       const quote = $("dailyQuoteText").textContent || prof.soulLine;
-      copyText(`「${quote}」—— ${prof.code} ${prof.cnTitle} · c6si.com/mbti/`, "专属金句已复制！");
+      copyText(`「${quote}」—— ${prof.code} ${prof.cnTitle} · c6si.com/mbti/`, "专属金句已复制");
     });
 
-    // Poster Studio Modal
+    // 3-Skin Poster Studio
     $("btnOpenPoster").addEventListener("click", openPosterModal);
     $("btnOpenPosterTop").addEventListener("click", openPosterModal);
     $("btnClosePoster").addEventListener("click", closePosterModal);
     $("posterModal").addEventListener("click", (e) => {
       if (e.target === $("posterModal")) closePosterModal();
     });
-    $("btnPosterLight").addEventListener("click", () => {
-      posterThemeMode = "light";
-      $("btnPosterLight").classList.add("active");
-      $("btnPosterLight").setAttribute("aria-selected", "true");
-      $("btnPosterDark").classList.remove("active");
-      $("btnPosterDark").setAttribute("aria-selected", "false");
-      redrawPosterPreview();
-    });
-    $("btnPosterDark").addEventListener("click", () => {
-      posterThemeMode = "dark";
-      $("btnPosterDark").classList.add("active");
-      $("btnPosterDark").setAttribute("aria-selected", "true");
-      $("btnPosterLight").classList.remove("active");
-      $("btnPosterLight").setAttribute("aria-selected", "false");
-      redrawPosterPreview();
+    $("btnPosterPaper").addEventListener("click", () => setPosterSkin("paper"));
+    $("btnPosterGallery").addEventListener("click", () => setPosterSkin("gallery"));
+    $("btnPosterStudy").addEventListener("click", () => setPosterSkin("study"));
+    $("btnCopyXhsCaption").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const prof = getProfile(lastResultData.typeCode);
+      const sens = prof.sensory || { colorName: "", scent: "", music: "", drink: "" };
+      const stack = (stacksMap[prof.code] || []).join(" · ");
+      const caption = [
+        `测完 93 题标准 Form-M，原来我的灵魂底色是 ${prof.code}（${prof.cnTitle}）✨`,
+        ``,
+        `「${prof.soulLine}」`,
+        `🎨 专属色彩：${sens.colorName}`,
+        `🌿 气味意象：${sens.scent}`,
+        `🎵 同频旋律：${sens.music}`,
+        `☕ 灵魂饮品：${sens.drink}`,
+        `🧭 荣格认知栈：${stack}`,
+        ``,
+        `免费无广告，还能顺手测和朋友的灵魂契合度：c6si.com/mbti/`,
+        `#MBTI #${prof.code} #人格测试 #荣格八维 #自我探索`
+      ].join("\n");
+      copyText(caption, "已复制小红书配文与标签，配上海报直接发！");
     });
     $("btnDownloadPoster").addEventListener("click", () => {
       if (!lastResultData) return;
       const canvas = $("posterPreviewCanvas");
       const link = document.createElement("a");
-      link.download = `MBTI-${lastResultData.typeCode}-${posterThemeMode}-c6si.png`;
+      link.download = `MBTI-${lastResultData.typeCode}-${posterSkinMode}-c6si.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
-      showToast(`已保存 ${lastResultData.typeCode} 专属高清海报（1080×1440）`);
+      showToast(`已保存 ${lastResultData.typeCode} 高清画报（1080×1440）`);
     });
 
-    // Report controls
+    // Report actions
     $("btnEditAnswers").addEventListener("click", () => {
       cancelAutoAdvance();
       isReviewingMode = true;
@@ -1582,25 +1800,24 @@
       const t = r.totals;
       const prof = getProfile(r.typeCode);
       const stack = (stacksMap[r.typeCode] || []).join(" → ");
-      const shareUrl = buildShareUrl(r);
       const summaryText = [
-        `【MBTI 性格倾向量表 (Form-M 93题) 深度报告】`,
+        `【探索你的 MBTI · Form-M 93 题深度报告】`,
         `人格类型：${r.typeCode} · ${prof.cnTitle}（${prof.enTitle}）`,
-        `灵魂画像：${prof.soulLine}`,
+        `灵魂底色：${prof.soulLine}`,
         `认知功能栈：${stack}`,
         `——————————————`,
         `• 外向 E (${t.E}) vs 内向 I (${t.I})  [E+I=21 ✓] → ${r.dichotomies[0].winner}`,
         `• 实感 S (${t.S}) vs 直觉 N (${t.N})  [S+N=26 ✓] → ${r.dichotomies[1].winner}`,
         `• 思考 T (${t.T}) vs 情感 F (${t.F})  [T+F=24 ✓] → ${r.dichotomies[2].winner}`,
         `• 判断 J (${t.J}) vs 知觉 P (${t.P})  [J+P=22 ✓] → ${r.dichotomies[3].winner}`,
-        `专属报告链接：${shareUrl}`
+        `完整画报链接：${buildShareUrl(r)}`
       ].join("\n");
-      copyText(summaryText, "已复制深度文字版结果，可直接发微信！");
+      copyText(summaryText, "已复制文字版总结，可直接粘贴发送！");
     });
 
     $("btnShareLink").addEventListener("click", () => {
       if (!lastResultData) return;
-      copyText(buildShareUrl(lastResultData), "已复制专属深度报告链接，发给好友即可查看！");
+      copyText(buildShareUrl(lastResultData), "已复制专属报告链接，发给好友即可阅读！");
     });
 
     $("btnPrint").addEventListener("click", () => window.print());
@@ -1640,6 +1857,7 @@
       }
     });
 
+    checkInviteParam();
     if (!checkSharedUrl()) {
       refreshWelcomeResume();
       showView("viewWelcome");

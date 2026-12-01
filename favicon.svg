@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <defs>
-    <linearGradient id="mbti-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4F46E5"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#mbti-grad)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#26221E"/>
+  <rect x="6" y="6" width="52" height="52" rx="12" stroke="#D8CFC2" stroke-opacity="0.35" stroke-width="1.2"/>
   <path
-    d="M17 45V19H23.2L32 33.6L40.8 19H47V45H41.2V28.8L33.8 40.8H30.2L22.8 28.8V45H17Z"
-    fill="#FFFFFF"
+    d="M17 45V19H23.2L32 33.6L40.8 19H47V45H41.4V28.8L33.8 40.6H30.2L22.6 28.8V45H17Z"
+    fill="#F8F5EF"
   />
+  <circle cx="32" cy="14" r="2.2" fill="#C48B57"/>
 </svg>
