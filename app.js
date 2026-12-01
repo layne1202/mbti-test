@@ -4,50 +4,24 @@
   const STORAGE_KEY = "mbti_form_m_93_v1";
   const PREFS_KEY = "mbti_form_m_prefs_v1";
   const COLS = ["E", "I", "S", "N", "T", "F", "J", "P"];
+  const ALL_16_TYPES = [
+    "INTJ", "INTP", "ENTJ", "ENTP",
+    "INFJ", "INFP", "ENFJ", "ENFP",
+    "ISTJ", "ISFJ", "ESTJ", "ESFJ",
+    "ISTP", "ISFP", "ESTP", "ESFP"
+  ];
   const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const PAGE_EXPECTED_COUNTS = { 1: 11, 2: 15, 3: 19, 4: 18, 5: 15, 6: 15 };
-
-  // Canonical Jungian 4-Function Cognitive Stacks for all 16 MBTI types
-  const COGNITIVE_STACKS = {
-    ISTJ: ["Si", "Te", "Fi", "Ne"],
-    ISFJ: ["Si", "Fe", "Ti", "Ne"],
-    INFJ: ["Ni", "Fe", "Ti", "Se"],
-    INTJ: ["Ni", "Te", "Fi", "Se"],
-    ISTP: ["Ti", "Se", "Ni", "Fe"],
-    ISFP: ["Fi", "Se", "Ni", "Te"],
-    INFP: ["Fi", "Ne", "Si", "Te"],
-    INTP: ["Ti", "Ne", "Si", "Fe"],
-    ESTP: ["Se", "Ti", "Fe", "Ni"],
-    ESFP: ["Se", "Fi", "Te", "Ni"],
-    ENFP: ["Ne", "Fi", "Te", "Si"],
-    ENTP: ["Ne", "Ti", "Fe", "Si"],
-    ESTJ: ["Te", "Si", "Ne", "Fi"],
-    ESFJ: ["Fe", "Si", "Ne", "Ti"],
-    ENFJ: ["Fe", "Ni", "Se", "Ti"],
-    ENTJ: ["Te", "Ni", "Se", "Fi"]
-  };
-
-  const FUNCTION_META = {
-    Ni: { name: "内倾直觉", desc: "聚焦深层规律、远景收敛与本质洞察" },
-    Ne: { name: "外倾直觉", desc: "发散联想可能、跨界连接与创意涌现" },
-    Si: { name: "内倾实感", desc: "沉淀可靠经验、注重秩序与细节比对" },
-    Se: { name: "外倾实感", desc: "敏锐感知当下、临场应变与直接行动" },
-    Ti: { name: "内倾思考", desc: "构建内在逻辑、精确定义与原理推演" },
-    Te: { name: "外倾思考", desc: "统筹外部效率、目标量化与系统执行" },
-    Fi: { name: "内倾情感", desc: "忠于内在价值、真诚共情与意义自洽" },
-    Fe: { name: "外倾情感", desc: "体察集体氛围、促进和谐与人际感召" }
-  };
-
-  const STACK_ROLES = [
-    "① 主导功能",
-    "② 辅助功能",
-    "③ 第三功能",
-    "④ 劣势功能"
-  ];
+  const STACK_ROLES = ["① 主导功能", "② 辅助功能", "③ 第三功能", "④ 劣势功能"];
+  const RADAR_ORDER = ["Ni", "Ne", "Ti", "Te", "Fi", "Fe", "Si", "Se"];
 
   const questions = window.MBTI_QUESTIONS || [];
   const partsMeta = window.MBTI_PARTS || {};
-  const profiles = window.MBTI_PROFILES || {};
+  const legacyProfiles = window.MBTI_PROFILES || {};
+  const richProfiles = window.MBTI_RICH_PROFILES || {};
+  const stacksMap = window.MBTI_STACKS || {};
+  const fnMetaMap = window.MBTI_FUNCTIONS || {};
+  const tempMetaMap = window.MBTI_TEMPERAMENTS || {};
 
   let answers = {}; // { [1..93]: "A" | "B" }
   let currentIndex = 0; // 0..92
@@ -56,8 +30,29 @@
   let isViewingShared = false;
   let isReviewingMode = false;
   let lastResultData = null;
+  let lastFunctionScores = null;
+  let selectedCompatType = null;
+  let currentQuoteIdx = 0;
+  let posterThemeMode = "light";
+  let milestoneNotified = { 25: false, 50: false, 75: false };
 
-  // 93-bit compact answer codec (16 URL-safe chars)
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  // =========================================================================
+  // 93-BIT COMPACT URL CODEC (16 URL-SAFE CHARS)
+  // =========================================================================
   function encodeAnswers93(ansObj) {
     let out = "";
     for (let g = 0; g < 16; g++) {
@@ -94,15 +89,15 @@
     return decoded;
   }
 
-  // Safe storage helpers
+  // =========================================================================
+  // SAFE STORAGE & UI HELPERS
+  // =========================================================================
   function loadSaved() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.answers === "object") {
-        return parsed;
-      }
+      if (parsed && typeof parsed.answers === "object") return parsed;
     } catch (_) {}
     return null;
   }
@@ -112,11 +107,7 @@
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({
-          answers: answers,
-          currentIndex: currentIndex,
-          updatedAt: Date.now()
-        })
+        JSON.stringify({ answers, currentIndex, updatedAt: Date.now() })
       );
     } catch (_) {}
   }
@@ -151,21 +142,13 @@
     }
   }
 
-  // DOM helpers
-  const $ = (id) => document.getElementById(id);
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function showView(viewId) {
     document.querySelectorAll(".view").forEach((el) => {
       el.classList.toggle("active", el.id === viewId);
     });
+    if (viewId !== "viewResult") {
+      document.body.setAttribute("data-temperament", "default");
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -202,13 +185,6 @@
     return "非常清晰";
   }
 
-  function getTemperamentClass(typeCode) {
-    if (typeCode.includes("N") && typeCode.includes("T")) return "group-nt";
-    if (typeCode.includes("N") && typeCode.includes("F")) return "group-nf";
-    if (typeCode.includes("S") && typeCode.includes("J")) return "group-sj";
-    return "group-sp";
-  }
-
   function getQuestionDimKey(q) {
     const pair = q.aCol + q.bCol;
     if (pair === "EI" || pair === "IE") return "EI";
@@ -217,15 +193,46 @@
     return "JP";
   }
 
-  // Core Form-M Scoring Engine
+  function getProfile(typeCode) {
+    if (richProfiles[typeCode]) return richProfiles[typeCode];
+    const lp = legacyProfiles[typeCode] || {};
+    const temp =
+      typeCode.includes("N") && typeCode.includes("T")
+        ? "NT"
+        : typeCode.includes("N") && typeCode.includes("F")
+          ? "NF"
+          : typeCode.includes("S") && typeCode.includes("J")
+            ? "SJ"
+            : "SP";
+    return {
+      code: typeCode,
+      temperament: temp,
+      cnTitle: lp.name || typeCode,
+      enTitle: typeCode,
+      rarity: "~6%",
+      keywords: ["标准偏好", "独立心智", "平衡潜能"],
+      soulLine: lp.tagline || "",
+      summary: lp.summary || "",
+      strengths: lp.strengths || [],
+      blindspots: lp.growth || [],
+      career: { style: "", fields: [], environment: "" },
+      relationships: { social: "", intimacy: "", bestMatches: ["ENFP", "INFJ"], advice: "" },
+      stress: { trigger: "", grip: "", recovery: [] },
+      figures: [],
+      shadow: { shadowCode: typeCode, shadowTitle: "暗影面具", shadowDesc: "" },
+      quotes: [lp.tagline || "认识自己是一切智慧的起点。"]
+    };
+  }
+
+  // =========================================================================
+  // CORE FORM-M SCORING ENGINE (STRICT CHECKSUMS + TIE-BREAKERS)
+  // =========================================================================
   function computeFromTotals(totals, pageSubtotals, itemRecords) {
     const ei = totals.E + totals.I;
     const sn = totals.S + totals.N;
     const tf = totals.T + totals.F;
     const jp = totals.J + totals.P;
 
-    // Official MBTI Form-M Tie-Breaking Rules:
-    // E=I -> I, S=N -> N, T=F -> F, J=P -> P
     const d1 = {
       key: "EI",
       slotLabel: "第 1 格（精力方向）",
@@ -311,14 +318,12 @@
 
     for (const q of questions) {
       const ans = ansMap[q.id];
-      if (ans !== "A" && ans !== "B") {
-        return null;
-      }
+      if (ans !== "A" && ans !== "B") return null;
       const col = ans === "A" ? q.aCol : q.bCol;
       totals[col] += 1;
       pageSubtotals[q.page][col] += 1;
       itemRecords.push({
-        q: q,
+        q,
         choice: ans,
         chosenText: ans === "A" ? q.a : q.b,
         awardedCol: col,
@@ -329,40 +334,104 @@
     return computeFromTotals(totals, pageSubtotals, itemRecords);
   }
 
-  function computeMBTIResult() {
-    return computeMBTIResultFromMap(answers);
+  // Quantitative 8-function strength derivation (0..100) from exact Form-M scores + Jungian stack
+  function computeFunctionScores(res) {
+    const t = res.totals;
+    const pE = t.E / 21;
+    const pI = t.I / 21;
+    const pS = t.S / 26;
+    const pN = t.N / 26;
+    const pT = t.T / 24;
+    const pF = t.F / 24;
+
+    const raw = {
+      Ni: 32 + pN * 36 + pI * 18,
+      Ne: 32 + pN * 36 + pE * 18,
+      Si: 32 + pS * 36 + pI * 18,
+      Se: 32 + pS * 36 + pE * 18,
+      Ti: 32 + pT * 36 + pI * 18,
+      Te: 32 + pT * 36 + pE * 18,
+      Fi: 32 + pF * 36 + pI * 18,
+      Fe: 32 + pF * 36 + pE * 18
+    };
+
+    // Weight conscious stack hierarchy cleanly without distorting empirical Form-M tilt
+    const stack = stacksMap[res.typeCode] || [];
+    const stackBonus = [20, 13, 4, -8];
+    stack.forEach((fn, idx) => {
+      if (typeof raw[fn] === "number") {
+        raw[fn] += stackBonus[idx];
+      }
+    });
+
+    const out = {};
+    for (const key of RADAR_ORDER) {
+      out[key] = clamp(Math.round(raw[key]), 18, 98);
+    }
+    return out;
   }
 
-  function updateProgressMeta() {
+  // =========================================================================
+  // VIEW 2: IMMERSIVE QUIZ RENDERER & MILESTONES
+  // =========================================================================
+  function getMilestoneMessage(done, pct) {
+    if (done === 0) return "凭第一感觉作答，无需反复推敲";
+    if (pct >= 100) return "93 题全部完成 · 点击即可解锁深度人格报告";
+    if (pct >= 75) return "最后冲刺阶段 · 你的完整认知画像即将揭晓";
+    if (pct >= 50) return "已过半程 · 你的四维倾向与八维轮廓正在成形";
+    if (pct >= 25) return "已完成 1/4 · 保持轻松直觉，答案最贴近本真";
+    return "盲测模式运行中 · 进度实时保存于本地浏览器";
+  }
+
+  function updateProgressMeta(checkMilestoneToast) {
     const done = answeredCount();
     const total = questions.length;
     const pct = Math.round((done / total) * 100);
     const remaining = total - done;
-    const estMins = Math.max(1, Math.ceil((remaining * 6.5) / 60));
+    const estMins = Math.max(1, Math.ceil((remaining * 6.2) / 60));
 
-    $("counterText").textContent = `第 ${currentIndex + 1} / ${total} 题`;
+    $("counterText").textContent = `${currentIndex + 1} / ${total}`;
     $("progressFill").style.width = `${pct}%`;
     $("progressBar").setAttribute("aria-valuenow", String(done));
     $("answeredPill").textContent = `已答 ${done} / ${total} (${pct}%)`;
-    $("etaText").textContent = remaining === 0 ? "已全部作答" : `约剩 ${estMins} 分钟`;
+    $("etaText").textContent = remaining === 0 ? "已全部完成" : `约剩 ${estMins} 分钟`;
+
+    const noteEl = $("milestoneNote");
+    noteEl.textContent = getMilestoneMessage(done, pct);
+    noteEl.classList.toggle("highlight", pct >= 25);
+
+    if (checkMilestoneToast && !isReviewingMode) {
+      if (pct >= 25 && pct < 50 && !milestoneNotified[25]) {
+        milestoneNotified[25] = true;
+        showToast("已走过 25% · 保持第一直觉，状态很棒！");
+      } else if (pct >= 50 && pct < 75 && !milestoneNotified[50]) {
+        milestoneNotified[50] = true;
+        showToast("已完成一半（50%）· 你的心智模型正在浮现");
+      } else if (pct >= 75 && pct < 100 && !milestoneNotified[75]) {
+        milestoneNotified[75] = true;
+        showToast("已达 75% · 最后 23 题即可解锁完整画像！");
+      }
+    }
 
     const finishBtn = $("btnFinishNow");
     if (finishBtn) {
-      finishBtn.textContent = isReviewingMode
-        ? "已完成全部 93 题 · 更新并查看 MBTI 结果 →"
-        : "已完成全部 93 题 · 查看 MBTI 结果 →";
+      const span = finishBtn.querySelector("span");
+      if (span) {
+        span.textContent = isReviewingMode
+          ? "已完成全部 93 题 · 更新并查看深度报告"
+          : "已完成全部 93 题 · 生成深度人格报告";
+      }
     }
   }
 
-  // Render Question View
-  function renderQuestion(withAnim) {
+  function renderQuestion(direction) {
     const q = questions[currentIndex];
     if (!q) return;
 
     const pMeta = partsMeta[String(q.part)] || { title: "", prompt: "" };
     $("partPill").textContent = pMeta.title;
     $("partPrompt").textContent = pMeta.prompt;
-    updateProgressMeta();
+    updateProgressMeta(false);
 
     const done = answeredCount();
     const stage = $("questionStage");
@@ -392,19 +461,22 @@
       $("optBtnA").setAttribute("aria-pressed", String(isA));
       $("optBtnB").setAttribute("aria-pressed", String(isB));
 
-      $("btnPrev").disabled = currentIndex === 0;
-      const hasCurrentAns = isA || isB;
-      $("btnNext").disabled = !hasCurrentAns || currentIndex === questions.length - 1;
+      const statusTag = $("qAnsweredTag");
+      statusTag.textContent = isA ? "已选 A" : isB ? "已选 B" : "待作答";
+      statusTag.classList.toggle("done", isA || isB);
 
+      $("btnPrev").disabled = currentIndex === 0;
+      $("btnNext").disabled = !(isA || isB) || currentIndex === questions.length - 1;
       $("finishBar").classList.toggle("show", done === questions.length);
     };
 
-    if (withAnim) {
-      stage.classList.add("switching");
+    if (direction === "next" || direction === "prev") {
+      const cls = direction === "next" ? "slide-out-next" : "slide-out-prev";
+      stage.classList.add(cls);
       setTimeout(() => {
         applyContent();
-        stage.classList.remove("switching");
-      }, 110);
+        stage.classList.remove(cls);
+      }, 125);
     } else {
       applyContent();
     }
@@ -423,21 +495,22 @@
     $("optBtnB").classList.toggle("selected", !isA);
     $("optBtnA").setAttribute("aria-pressed", String(isA));
     $("optBtnB").setAttribute("aria-pressed", String(!isA));
+    $("qAnsweredTag").textContent = isA ? "已选 A" : "已选 B";
+    $("qAnsweredTag").classList.add("done");
     $("btnNext").disabled = currentIndex === questions.length - 1;
 
-    updateProgressMeta();
+    updateProgressMeta(true);
     const done = answeredCount();
 
     if (done === questions.length) {
       $("finishBar").classList.add("show");
-      // Auto-advance to results only when completing the 93rd question for the first time
       if (!isReviewingMode && prevDone < questions.length) {
         autoAdvanceTimer = setTimeout(() => {
           autoAdvanceTimer = null;
           showCalculatedResult();
-        }, 300);
+        }, 320);
       } else {
-        showToast("已保存修改，点击下方按钮更新测评结果");
+        showToast("修改已保存，点击下方按钮更新报告");
       }
       return;
     }
@@ -449,17 +522,17 @@
       if (currentIndex < questions.length - 1) {
         currentIndex += 1;
         saveProgress();
-        renderQuestion(true);
+        renderQuestion("next");
       } else {
         const missIdx = firstUnansweredIndex();
         if (missIdx !== -1) {
           currentIndex = missIdx;
           saveProgress();
           showToast(`还有未答题目，已为您定位至第 ${questions[missIdx].id} 题`);
-          renderQuestion(true);
+          renderQuestion("next");
         }
       }
-    }, 200);
+    }, 210);
   }
 
   function showCalculatedResult() {
@@ -467,18 +540,350 @@
     const missIdx = firstUnansweredIndex();
     if (missIdx !== -1) {
       currentIndex = missIdx;
-      renderQuestion(true);
+      renderQuestion(null);
       showToast(`请先完成第 ${questions[missIdx].id} 题`);
       return;
     }
     isViewingShared = false;
     isReviewingMode = false;
-    const res = computeMBTIResult();
+    const res = computeMBTIResultFromMap(answers);
     if (!res) return;
     renderResultView(res, false);
     showView("viewResult");
   }
 
+  // =========================================================================
+  // VIEW 3: INTERACTIVE SVG RADAR CHART (JUNGIAN 8 FUNCTIONS)
+  // =========================================================================
+  function renderRadarChart(fnScores, typeCode) {
+    const wrap = $("radarChartWrap");
+    const stack = stacksMap[typeCode] || [];
+    const size = 310;
+    const cx = size / 2;
+    const cy = size / 2;
+    const maxR = 104;
+    const step = (Math.PI * 2) / RADAR_ORDER.length;
+
+    const ringPolys = [0.35, 0.68, 1.0]
+      .map((ratio) => {
+        const pts = RADAR_ORDER.map((_, i) => {
+          const ang = -Math.PI / 2 + i * step;
+          return `${(cx + Math.cos(ang) * maxR * ratio).toFixed(1)},${(cy + Math.sin(ang) * maxR * ratio).toFixed(1)}`;
+        }).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="rgba(15,23,42,0.08)" stroke-width="1" />`;
+      })
+      .join("");
+
+    const spokes = RADAR_ORDER.map((_, i) => {
+      const ang = -Math.PI / 2 + i * step;
+      const x2 = (cx + Math.cos(ang) * maxR).toFixed(1);
+      const y2 = (cy + Math.sin(ang) * maxR).toFixed(1);
+      return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(15,23,42,0.07)" stroke-width="1" />`;
+    }).join("");
+
+    const dataPts = RADAR_ORDER.map((code, i) => {
+      const val = (fnScores[code] || 40) / 100;
+      const ang = -Math.PI / 2 + i * step;
+      return {
+        code,
+        score: fnScores[code] || 40,
+        isStack: stack.includes(code),
+        x: cx + Math.cos(ang) * maxR * val,
+        y: cy + Math.sin(ang) * maxR * val,
+        lx: cx + Math.cos(ang) * (maxR + 24),
+        ly: cy + Math.sin(ang) * (maxR + 24)
+      };
+    });
+
+    const polyStr = dataPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+    const labels = dataPts
+      .map(
+        (p) => `
+        <text
+          x="${p.lx.toFixed(1)}"
+          y="${p.ly.toFixed(1)}"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size="12"
+          font-weight="${p.isStack ? "800" : "600"}"
+          fill="${p.isStack ? "var(--accent)" : "#64748b"}"
+          style="cursor:pointer"
+          data-fn="${p.code}"
+        >${p.code}</text>`
+      )
+      .join("");
+
+    const nodes = dataPts
+      .map(
+        (p) => `
+        <circle
+          class="radar-node"
+          cx="${p.x.toFixed(1)}"
+          cy="${p.y.toFixed(1)}"
+          r="${p.isStack ? "5.2" : "3.6"}"
+          fill="${p.isStack ? "var(--accent)" : "#94a3b8"}"
+          stroke="#ffffff"
+          stroke-width="2"
+          data-fn="${p.code}"
+        />`
+      )
+      .join("");
+
+    wrap.innerHTML = `
+      <svg class="radar-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="荣格八维认知功能雷达图">
+        ${ringPolys}
+        ${spokes}
+        <polygon points="${polyStr}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" />
+        ${nodes}
+        ${labels}
+      </svg>
+    `;
+
+    const showFnDetail = (code) => {
+      const info = fnMetaMap[code] || { cn: code, desc: "" };
+      const score = fnScores[code] || 0;
+      const roleIdx = stack.indexOf(code);
+      const roleTag = roleIdx >= 0 ? ` · ${STACK_ROLES[roleIdx]}` : " · 暗影维度";
+      $("radarActiveDetail").innerHTML = `
+        <span class="radar-detail-code">${code} ${score}</span>
+        <span class="radar-detail-text"><strong>${info.cn}${roleTag}</strong>：${info.desc}</span>
+      `;
+    };
+
+    wrap.querySelectorAll("[data-fn]").forEach((el) => {
+      const code = el.getAttribute("data-fn");
+      el.addEventListener("mouseenter", () => showFnDetail(code));
+      el.addEventListener("click", () => showFnDetail(code));
+    });
+
+    if (stack[0]) showFnDetail(stack[0]);
+  }
+
+  // =========================================================================
+  // VIEW 3: SOUL COMPATIBILITY ENGINE (16 x 16)
+  // =========================================================================
+  function evaluateCompatibility(myCode, otherCode) {
+    const myProf = getProfile(myCode);
+    const otherProf = getProfile(otherCode);
+    const myStack = stacksMap[myCode] || [];
+    const otherStack = stacksMap[otherCode] || [];
+
+    const isSelf = myCode === otherCode;
+    const isBest = (myProf.relationships.bestMatches || []).includes(otherCode);
+
+    const sameEI = myCode[0] === otherCode[0];
+    const sameSN = myCode[1] === otherCode[1];
+    const sameTF = myCode[2] === otherCode[2];
+    const sameJP = myCode[3] === otherCode[3];
+
+    // Check Jungian Hero-Auxiliary mirroring (e.g. Ni <-> Ne, Te <-> Ti)
+    const mirrorDom =
+      myStack[0] &&
+      otherStack[0] &&
+      myStack[0][0] === otherStack[0][0] &&
+      myStack[0][1] !== otherStack[0][1];
+    const mirrorAux =
+      myStack[1] &&
+      otherStack[1] &&
+      myStack[1][0] === otherStack[1][0] &&
+      myStack[1][1] !== otherStack[1][1];
+
+    let friend = 68;
+    let love = 66;
+    let work = 70;
+
+    if (isSelf) {
+      friend = 88;
+      love = 82;
+      work = 85;
+    } else {
+      if (sameSN) {
+        friend += 14;
+        love += 13;
+        work += 8;
+      } else {
+        work += 6;
+      }
+      if (!sameEI) {
+        love += 10;
+        friend += 6;
+        work += 7;
+      } else {
+        friend += 4;
+      }
+      if (mirrorDom) {
+        love += 9;
+        friend += 8;
+      }
+      if (mirrorAux) {
+        work += 8;
+        love += 6;
+      }
+      if (!sameJP) {
+        love += 5;
+        work += 5;
+      } else {
+        work += 7;
+      }
+      if (sameTF) {
+        work += 6;
+        friend += 5;
+      } else {
+        love += 5;
+      }
+      if (isBest) {
+        friend = Math.max(friend, 91);
+        love = Math.max(love, 95);
+        work = Math.max(work, 89);
+      }
+    }
+
+    friend = clamp(Math.round(friend), 62, 98);
+    love = clamp(Math.round(love), 60, 98);
+    work = clamp(Math.round(work), 64, 98);
+    const overall = Math.round(friend * 0.34 + love * 0.36 + work * 0.3);
+
+    let tier = "差异互补 · 慢热成长";
+    let headline = `你们在认知视角上存在差异，彼此能打开对方看不见的盲区。`;
+    if (isSelf) {
+      tier = "同频镜像 · 深度懂你";
+      headline = `高度一致的认知频率让你们几乎无需解释就能秒懂彼此，但需警惕共同盲区。`;
+    } else if (overall >= 90) {
+      tier = "黄金互补 · 灵魂共振";
+      headline = `极佳的认知功能咬合度：${myCode} 与 ${otherCode} 既能同频对话，又在行动与视角上天然互补。`;
+    } else if (overall >= 82) {
+      tier = "高能同盟 · 默契搭档";
+      headline = `沟通顺畅且彼此欣赏，在深度交流与项目协作中都能激发出稳定默契。`;
+    } else if (overall >= 74) {
+      tier = "视角碰撞 · 互为启发";
+      headline = `你们的思考路径各有侧重，把分歧视为拼图而非对立，反而能形成强悍组合。`;
+    }
+
+    const tips = [];
+    if (!sameSN) {
+      tips.push(
+        myCode[1] === "N"
+          ? `沟通时多给出具体事实与落地步骤，帮助偏实感的 ${otherCode} 快速对齐预期`
+          : `讨论蓝图时先给偏直觉的 ${otherCode} 留出构想空间，再一起收束细节`
+      );
+    } else {
+      tips.push(`双方共享${myCode[1] === "N" ? "直觉 N" : "实感 S"}频道，天然容易聊到一起`);
+    }
+
+    if (!sameTF) {
+      tips.push(
+        myCode[2] === "T"
+          ? `提出客观建议前先回应 ${otherCode} 的情绪感受，会极大提升沟通温度`
+          : `面对 ${otherCode} 直白的逻辑分析时，不必过度视为否定个人价值`
+      );
+    }
+
+    if (!sameJP) {
+      tips.push(`在日程与决策节奏上提前约定“截止点与弹性区”，兼顾秩序与自由`);
+    } else if (!sameEI) {
+      tips.push(`一外向一内向的能量差恰能互相充电，记得尊重彼此的社交与独处配额`);
+    }
+
+    return {
+      otherName: otherProf.cnTitle,
+      friend,
+      love,
+      work,
+      overall,
+      tier,
+      headline,
+      guide: `相处指南：${tips.join("；")}。`
+    };
+  }
+
+  function renderCompatExplorer(myCode, targetCode) {
+    selectedCompatType = targetCode;
+    const myProf = getProfile(myCode);
+    const bestSet = new Set(myProf.relationships.bestMatches || []);
+
+    const selector = $("compatSelector");
+    if (!selector.dataset.boundType || selector.dataset.boundType !== myCode) {
+      selector.dataset.boundType = myCode;
+      selector.innerHTML = ALL_16_TYPES.map((code) => {
+        const isBest = bestSet.has(code);
+        return `<button type="button" class="compat-type-btn ${isBest ? "is-best" : ""}" data-code="${code}" title="${code} ${getProfile(code).cnTitle}${isBest ? "（高契合拍档）" : ""}">${code}</button>`;
+      }).join("");
+
+      selector.querySelectorAll(".compat-type-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          renderCompatExplorer(myCode, btn.getAttribute("data-code"));
+        });
+      });
+    }
+
+    selector.querySelectorAll(".compat-type-btn").forEach((btn) => {
+      const active = btn.getAttribute("data-code") === targetCode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const data = evaluateCompatibility(myCode, targetCode);
+    $("compatPairTag").textContent = `${myCode} × ${targetCode}（${data.otherName}）`;
+    $("compatTierTitle").textContent = data.tier;
+    $("compatHeadline").textContent = data.headline;
+    $("compatOverallScore").textContent = String(data.overall);
+    $("compatFriendVal").textContent = `${data.friend}%`;
+    $("compatLoveVal").textContent = `${data.love}%`;
+    $("compatWorkVal").textContent = `${data.work}%`;
+    $("compatFriendBar").style.width = `${data.friend}%`;
+    $("compatLoveBar").style.width = `${data.love}%`;
+    $("compatWorkBar").style.width = `${data.work}%`;
+    $("compatGuide").textContent = data.guide;
+  }
+
+  // =========================================================================
+  // VIEW 3: INTERACTIVE BLIND-BOX (HIDDEN SUB-PERSONA + DAILY QUOTE)
+  // =========================================================================
+  function computeLatentSubPersona(res) {
+    // Find the dichotomy with the smallest relative margin
+    let closest = res.dichotomies[0];
+    let minRatio = Infinity;
+    for (const d of res.dichotomies) {
+      const ratio = Math.abs(d.leftVal - d.rightVal) / d.sum;
+      if (ratio < minRatio) {
+        minRatio = ratio;
+        closest = d;
+      }
+    }
+    const flippedLetter =
+      closest.winner === closest.leftCode ? closest.rightCode : closest.leftCode;
+    const idxMap = { EI: 0, SN: 1, TF: 2, JP: 3 };
+    const chars = res.typeCode.split("");
+    chars[idxMap[closest.key]] = flippedLetter;
+    const latentCode = chars.join("");
+    const latentProf = getProfile(latentCode);
+    const diff = Math.abs(closest.leftVal - closest.rightVal);
+
+    return {
+      code: latentCode,
+      desc:
+        diff <= 3
+          ? `你在「${closest.title}」维度两极仅差 ${diff} 分，呈现出极强的双面弹性——在特定情境下你会自然切换为 ${latentCode}（${latentProf.cnTitle}）的思维模式。`
+          : `在你的四个维度中，「${closest.title}」的相对分差最小（${diff} 分），当外部角色需要时，${latentCode}（${latentProf.cnTitle}）是你最容易调用的第二面具。`
+    };
+  }
+
+  function renderQuoteCapsule(prof) {
+    const quotes = prof.quotes && prof.quotes.length ? prof.quotes : [prof.soulLine];
+    const safeIdx = ((currentQuoteIdx % quotes.length) + quotes.length) % quotes.length;
+    const qTextEl = $("dailyQuoteText");
+    qTextEl.style.opacity = "0";
+    setTimeout(() => {
+      qTextEl.textContent = quotes[safeIdx];
+      $("dailyQuoteTag").textContent = `${prof.code} · 专属灵签 #0${safeIdx + 1}`;
+      qTextEl.style.opacity = "1";
+    }, 100);
+  }
+
+  // =========================================================================
+  // VIEW 3: AUDIT TABLE & FULL BENTO REPORT RENDERER
+  // =========================================================================
   function renderAuditTable(itemRecords, filterDim) {
     const tbody = $("auditTbody");
     tbody.innerHTML = "";
@@ -489,13 +894,13 @@
         ? itemRecords
         : itemRecords.filter((rec) => rec.dimKey === filterDim);
 
-    const rowsHtml = filtered
+    tbody.innerHTML = filtered
       .map((rec) => {
         const q = rec.q;
         const stemLabel = q.stem ? escapeHtml(q.stem) : "词对直觉迫选";
         return `
           <tr>
-            <td><strong>#${q.id}</strong> <span style="color:#94a3b8;font-size:11.5px;">P${q.page}</span></td>
+            <td><strong>#${q.id}</strong> <span style="color:#94a3b8;font-size:11px;">P${q.page}</span></td>
             <td>
               <span class="audit-q-stem">${stemLabel}</span>
               <span class="audit-chosen">已选 ${rec.choice}：${escapeHtml(rec.chosenText)}</span>
@@ -503,25 +908,6 @@
             <td><span class="audit-key">A→${q.aCol} / B→${q.bCol}</span></td>
             <td><span class="pole-chip">+1 ${rec.awardedCol}</span></td>
           </tr>
-        `;
-      })
-      .join("");
-    tbody.innerHTML = rowsHtml;
-  }
-
-  function renderCognitiveStack(typeCode) {
-    const container = $("cognitiveStack");
-    const stack = COGNITIVE_STACKS[typeCode] || [];
-    container.innerHTML = stack
-      .map((fnCode, idx) => {
-        const info = FUNCTION_META[fnCode] || { name: fnCode, desc: "" };
-        return `
-          <div class="cog-card ${idx === 0 ? "cog-dom" : ""}">
-            <span class="cog-role">${STACK_ROLES[idx]}</span>
-            <span class="cog-code">${fnCode}</span>
-            <span class="cog-name">${info.name}</span>
-            <span class="cog-desc">${info.desc}</span>
-          </div>
         `;
       })
       .join("");
@@ -547,28 +933,44 @@
 
   function renderResultView(res, sharedMode) {
     lastResultData = res;
-    const prof = profiles[res.typeCode] || {
-      name: res.typeCode + " 人格类型",
-      group: "MBTI 性格类型",
-      tagline: "",
-      summary: "",
-      strengths: [],
-      growth: []
-    };
+    const prof = getProfile(res.typeCode);
+    const fnScores = computeFunctionScores(res);
+    lastFunctionScores = fnScores;
+    currentQuoteIdx = 0;
+
+    // Apply dynamic 4-temperament accent palette
+    const tempKey = (prof.temperament || "NT").toLowerCase();
+    document.body.setAttribute("data-temperament", tempKey);
 
     $("sharedBanner").classList.toggle("show", !!sharedMode);
     $("btnEditAnswers").style.display = sharedMode ? "none" : "inline-flex";
 
-    const heroEl = $("resultHero");
-    heroEl.className = `result-hero ${getTemperamentClass(res.typeCode)}`;
+    // BENTO 1: Hero Identity
+    const tempMeta = tempMetaMap[prof.temperament] || { badge: prof.temperament };
+    $("resGroupPill").textContent = tempMeta.badge;
+    $("resRarityPill").textContent = `人群占比 ${prof.rarity}`;
+    $("resCode").textContent = prof.code;
+    $("resName").textContent = prof.cnTitle;
+    $("resEnTitle").textContent = prof.enTitle;
+    $("resSoulLine").textContent = prof.soulLine;
+    $("resKeywords").innerHTML = (prof.keywords || [])
+      .map((kw) => `<span class="keyword-tag"># ${escapeHtml(kw)}</span>`)
+      .join("");
 
-    $("resGroupPill").textContent = prof.group;
-    $("resCode").textContent = res.typeCode;
-    $("resName").textContent = prof.name;
-    $("resTagline").textContent = prof.tagline;
-    $("resSummary").textContent = prof.summary;
+    const stack = stacksMap[prof.code] || [];
+    $("heroMiniStack").innerHTML = stack
+      .map((fn, idx) => {
+        const info = fnMetaMap[fn] || { cn: fn };
+        return `
+          <div class="mini-fn-pill ${idx === 0 ? "dominant" : ""}">
+            <span class="mini-fn-code">${fn}</span>
+            <span class="mini-fn-cn">${info.cn}</span>
+          </div>
+        `;
+      })
+      .join("");
 
-    // Dichotomy bars
+    // BENTO 2: Four Dichotomies
     const dichContainer = $("dichList");
     dichContainer.innerHTML = "";
     for (const d of res.dichotomies) {
@@ -582,43 +984,112 @@
       card.className = "dich-card";
       card.innerHTML = `
         <div class="dich-top">
-          <span class="dich-title">${d.title}（共 ${d.sum} 题）</span>
+          <span class="dich-title">${d.title}（${d.sum} 题）</span>
           <span class="clarity-badge">偏好清晰度：${clarity}</span>
         </div>
         <div class="dich-poles">
-          <span class="${leftWin ? "pole-win" : "pole-lose"}">${d.leftName}：${d.leftVal} 分 (${leftPct}%)</span>
-          <span class="${!leftWin ? "pole-win" : "pole-lose"}">${d.rightName}：${d.rightVal} 分 (${rightPct}%)</span>
+          <span class="${leftWin ? "pole-win" : "pole-lose"}">${d.leftName} ${d.leftVal} 分 (${leftPct}%)</span>
+          <span class="${!leftWin ? "pole-win" : "pole-lose"}">${d.rightName} ${d.rightVal} 分 (${rightPct}%)</span>
         </div>
         <div class="dual-bar">
           <div class="bar-left ${leftWin ? "bar-win" : "bar-lose"}" style="width: ${leftPct}%"></div>
           <div class="bar-right ${!leftWin ? "bar-win" : "bar-lose"}" style="width: ${rightPct}%"></div>
         </div>
-        ${d.tied ? `<div class="tie-note">注：该维度两极同分（${d.leftVal}:${d.rightVal}），已按 Form-M 标准同分处理规则计入 ${d.tieTarget}。</div>` : ""}
+        ${d.tied ? `<div class="tie-note">注：两极同分（${d.leftVal}:${d.rightVal}），已按 Form-M 规则计入 ${d.tieTarget}。</div>` : ""}
       `;
       dichContainer.appendChild(card);
     }
 
-    // Jungian 4-Function Cognitive Stack
-    renderCognitiveStack(res.typeCode);
+    // BENTO 3: Radar Chart + Cognitive Stack List
+    renderRadarChart(fnScores, prof.code);
+    $("cognitiveStackList").innerHTML = stack
+      .map((fn, idx) => {
+        const info = fnMetaMap[fn] || { cn: fn, desc: "" };
+        return `
+          <div class="stack-item ${idx === 0 ? "is-dom" : ""}">
+            <div class="stack-item-head">
+              <span class="stack-item-left">
+                <span class="stack-code">${fn}</span>
+                <span class="stack-cn">${info.cn}</span>
+              </span>
+              <span class="stack-role">${STACK_ROLES[idx]} · ${fnScores[fn]}</span>
+            </div>
+            <p class="stack-desc">${info.desc}</p>
+          </div>
+        `;
+      })
+      .join("");
 
-    // Strengths & Growth
-    const sList = $("resStrengths");
-    sList.innerHTML = "";
-    prof.strengths.forEach((item) => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      sList.appendChild(li);
+    // BENTO 4: Deep Portrait + Strengths / Blindspots
+    $("resSummary").textContent = prof.summary;
+    $("resStrengths").innerHTML = (prof.strengths || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join("");
+    $("resGrowth").innerHTML = (prof.blindspots || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join("");
+
+    // BENTO 5: Career & Work
+    $("resCareerStyle").textContent = prof.career.style;
+    $("resCareerFields").innerHTML = (prof.career.fields || [])
+      .map((f) => `<span class="soft-chip">${escapeHtml(f)}</span>`)
+      .join("");
+    $("resCareerEnv").textContent = prof.career.environment;
+
+    // BENTO 6: Relationships
+    $("resRelSocial").textContent = prof.relationships.social;
+    $("resRelIntimacy").textContent = prof.relationships.intimacy;
+    $("resRelAdvice").textContent = prof.relationships.advice;
+    const matchWrap = $("resBestMatches");
+    matchWrap.innerHTML = (prof.relationships.bestMatches || [])
+      .map((mCode) => {
+        const mp = getProfile(mCode);
+        return `<button type="button" class="match-jump-btn" data-match="${mCode}">${mCode} · ${escapeHtml(mp.cnTitle)} →</button>`;
+      })
+      .join("");
+    matchWrap.querySelectorAll(".match-jump-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mCode = btn.getAttribute("data-match");
+        renderCompatExplorer(prof.code, mCode);
+        $("compatSection").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
     });
 
-    const gList = $("resGrowth");
-    gList.innerHTML = "";
-    prof.growth.forEach((item) => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      gList.appendChild(li);
-    });
+    // BENTO 7: Stress & Recovery
+    $("resStressTrigger").textContent = prof.stress.trigger;
+    $("resStressGrip").textContent = prof.stress.grip;
+    $("resStressRecovery").innerHTML = (prof.stress.recovery || [])
+      .map((r) => `<li>${escapeHtml(r)}</li>`)
+      .join("");
 
-    // === 6-Step Calculation Walkthrough ===
+    // BENTO 8: Iconic Figures
+    $("resFigures").innerHTML = (prof.figures || [])
+      .map(
+        (fig) => `
+        <div class="figure-tile">
+          <span class="figure-name">${escapeHtml(fig.name)}</span>
+          <span class="figure-tag">${escapeHtml(fig.tag)}</span>
+        </div>
+      `
+      )
+      .join("");
+
+    // BENTO 9: Compatibility Explorer (default to first bestMatch)
+    const defaultPartner = (prof.relationships.bestMatches && prof.relationships.bestMatches[0]) || "ENFP";
+    renderCompatExplorer(prof.code, defaultPartner);
+
+    // BENTO 10: Blind-Box (reset shadow lock + hydrate latent/shadow + quote)
+    $("shadowLocked").classList.remove("hidden");
+    $("shadowRevealed").classList.add("hidden");
+    const latent = computeLatentSubPersona(res);
+    $("latentCodeBadge").textContent = latent.code;
+    $("latentDesc").textContent = latent.desc;
+    $("shadowTitle").textContent = prof.shadow.shadowTitle;
+    $("shadowCodeBadge").textContent = prof.shadow.shadowCode;
+    $("shadowDesc").textContent = prof.shadow.shadowDesc;
+    renderQuoteCapsule(prof);
+
+    // BENTO 11: 6-Step Form-M Checksum & 93-Item Audit
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       let countA = 0;
       let countB = 0;
@@ -626,17 +1097,15 @@
         if (r.choice === "A") countA++;
         else countB++;
       });
-      $("step12Desc").innerHTML = `已完整作答全部 <strong>93 / 93</strong> 道迫选题（其中选 <strong>A</strong> 共 <strong>${countA}</strong> 题，选 <strong>B</strong> 共 <strong>${countB}</strong> 题；漏答 0 题）。作答过程全程隐藏 E/I/S/N/T/F/J/P 极性标签，严格还原纸质卷“折叠区”盲测流程。`;
+      $("step12Desc").innerHTML = `已完整作答全部 <strong>93 / 93</strong> 道迫选题（选 A 共 <strong>${countA}</strong> 题，选 B 共 <strong>${countB}</strong> 题，漏答 0 题）。全程隐藏极性列，严格还原纸质卷盲测流程。`;
     } else {
       $("step12Desc").innerHTML = `当前通过分享链接载入 8 维有效总分，经反推校验总题数为 <strong>93 / 93</strong> 题（漏答 0 题），符合 Form-M 迫选量表完整性要求。`;
     }
 
-    // Step 4: 6-Page Subtotals & Total Sheet
     const tbody = $("sheetTbody");
     tbody.innerHTML = "";
     if (res.pageSubtotals) {
-      $("step4Note").textContent =
-        "严格按照 Form-M 纸质量表第 1～6 页分页结构（第 4 页合并统计上下两段表格），逐页纵向统计各列得分并核验每页题数：";
+      $("step4Note").textContent = "严格按照 Form-M 纸质量表第 1～6 页分页结构逐页纵向小计并核验每页题数：";
       const pageRanges = {
         1: "第 1 页 (1–11题)",
         2: "第 2 页 (12–26题)",
@@ -653,7 +1122,7 @@
         tr.innerHTML =
           `<td>${pageRanges[p]}</td>` +
           COLS.map((c) => `<td>${sub[c]}</td>`).join("") +
-          `<td style="color:#0f766e;font-weight:600;">${rowSum} / ${expSum} ✓</td>`;
+          `<td style="color:#0f766e;font-weight:700;">${rowSum} / ${expSum} ✓</td>`;
         tbody.appendChild(tr);
       }
     } else {
@@ -669,9 +1138,7 @@
       `<td>${totalSum} / 93 ✓</td>`;
     tbody.appendChild(totalTr);
 
-    // Step 5: 4 Checksum Invariants
-    const fGrid = $("formulaGrid");
-    fGrid.innerHTML = res.dichotomies
+    $("formulaGrid").innerHTML = res.dichotomies
       .map(
         (d) => `
         <div class="formula-chip">
@@ -682,19 +1149,14 @@
       )
       .join("");
 
-    // Step 6: Pairwise Comparison & Tie-Breaker Decisions
-    const dList = $("decisionList");
-    dList.innerHTML = res.dichotomies
+    $("decisionList").innerHTML = res.dichotomies
       .map((d) => {
         const diff = Math.abs(d.leftVal - d.rightVal);
-        let cmpText = "";
-        if (d.tied) {
-          cmpText = `${d.leftCode} (${d.leftVal}) = ${d.rightCode} (${d.rightVal})（同分平局 → 按同分规则取 ${d.tieTarget}）`;
-        } else if (d.leftVal > d.rightVal) {
-          cmpText = `${d.leftCode} (${d.leftVal}) > ${d.rightCode} (${d.rightVal})（分差 ${diff} 分）`;
-        } else {
-          cmpText = `${d.rightCode} (${d.rightVal}) > ${d.leftCode} (${d.leftVal})（分差 ${diff} 分）`;
-        }
+        const cmpText = d.tied
+          ? `${d.leftCode} (${d.leftVal}) = ${d.rightCode} (${d.rightVal})（同分 → 取 ${d.tieTarget}）`
+          : d.leftVal > d.rightVal
+            ? `${d.leftCode} (${d.leftVal}) > ${d.rightCode} (${d.rightVal})（分差 ${diff}）`
+            : `${d.rightCode} (${d.rightVal}) > ${d.leftCode} (${d.leftVal})（分差 ${diff}）`;
         return `
           <div class="decision-row">
             <span><strong>${d.slotLabel}</strong>：${cmpText}</span>
@@ -704,7 +1166,6 @@
       })
       .join("");
 
-    // 93-Item Per-Question Audit Section
     const auditDetails = $("itemAuditDetails");
     if (res.itemRecords && res.itemRecords.length === questions.length) {
       auditDetails.style.display = "block";
@@ -717,250 +1178,9 @@
     }
   }
 
-  // Zero-dependency Canvas 2D Shareable Result Card Generator (1080x1380 PNG)
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  function downloadResultCardPng(res) {
-    const prof = profiles[res.typeCode] || {
-      name: res.typeCode,
-      group: "MBTI 性格类型",
-      tagline: ""
-    };
-    const stack = COGNITIVE_STACKS[res.typeCode] || [];
-
-    const W = 1080;
-    const H = 1380;
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      showToast("当前浏览器不支持生成图片");
-      return;
-    }
-
-    const fontSans =
-      '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif';
-
-    // Background gradient
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#f6f8fc");
-    bg.addColorStop(1, "#eaeff8");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Main white card
-    ctx.save();
-    ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 12;
-    drawRoundRect(ctx, 56, 56, W - 112, H - 112, 32);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.restore();
-
-    drawRoundRect(ctx, 56, 56, W - 112, H - 112, 32);
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Header row inside card
-    const badgeGrad = ctx.createLinearGradient(104, 102, 152, 150);
-    badgeGrad.addColorStop(0, "#4f46e5");
-    badgeGrad.addColorStop(1, "#0d9488");
-    drawRoundRect(ctx, 104, 102, 48, 48, 13);
-    ctx.fillStyle = badgeGrad;
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `800 24px ${fontSans}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("M", 128, 127);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `700 24px ${fontSans}`;
-    ctx.fillText("MBTI 性格倾向量表", 168, 126);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#4f46e5";
-    ctx.font = `600 20px ${fontSans}`;
-    ctx.fillText("Form-M · 93 题标准版", W - 104, 126);
-
-    // Result Hero Banner
-    const grp = getTemperamentClass(res.typeCode);
-    const heroThemes = {
-      "group-nt": ["#eef2ff", "#ecfeff", "#4f46e5"],
-      "group-nf": ["#ecfdf5", "#eef2ff", "#0f766e"],
-      "group-sj": ["#eff6ff", "#f8fafc", "#1d4ed8"],
-      "group-sp": ["#fffbeb", "#fff7ed", "#b45309"]
-    };
-    const [c1, c2, accent] = heroThemes[grp] || heroThemes["group-nt"];
-
-    const heroGrad = ctx.createLinearGradient(104, 184, W - 104, 470);
-    heroGrad.addColorStop(0, c1);
-    heroGrad.addColorStop(1, c2);
-    drawRoundRect(ctx, 104, 184, W - 208, 282, 24);
-    ctx.fillStyle = heroGrad;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(99, 102, 241, 0.16)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Group pill
-    ctx.textAlign = "center";
-    ctx.font = `700 21px ${fontSans}`;
-    const pillW = ctx.measureText(prof.group).width + 44;
-    drawRoundRect(ctx, (W - pillW) / 2, 214, pillW, 38, 19);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.fillStyle = accent;
-    ctx.fillText(prof.group, W / 2, 234);
-
-    // Big Type Code
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `900 94px ${fontSans}`;
-    ctx.fillText(res.typeCode.split("").join(" "), W / 2, 320);
-
-    // Name & Tagline
-    ctx.font = `700 32px ${fontSans}`;
-    ctx.fillText(prof.name, W / 2, 386);
-    ctx.fillStyle = "#475569";
-    ctx.font = `500 21px ${fontSans}`;
-    ctx.fillText(prof.tagline, W / 2, 430);
-
-    // Section 1: 4 Dichotomies
-    let y = 516;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `700 24px ${fontSans}`;
-    ctx.fillText("四维倾向分值与偏好清晰度", 104, y);
-    y += 28;
-
-    for (const d of res.dichotomies) {
-      const diff = Math.abs(d.leftVal - d.rightVal);
-      const clarity = getClarityLabel(diff);
-      const leftPct = Math.round((d.leftVal / d.sum) * 100);
-      const rightPct = 100 - leftPct;
-      const leftWin = d.winner === d.leftCode;
-
-      drawRoundRect(ctx, 104, y, W - 208, 104, 16);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fill();
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#0f172a";
-      ctx.font = `700 20px ${fontSans}`;
-      ctx.fillText(`${d.title}（共 ${d.sum} 题）`, 130, y + 28);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#0d9488";
-      ctx.font = `600 18px ${fontSans}`;
-      ctx.fillText(`清晰度：${clarity}`, W - 130, y + 28);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = leftWin ? "#4f46e5" : "#64748b";
-      ctx.font = `${leftWin ? "700" : "500"} 21px ${fontSans}`;
-      ctx.fillText(`${d.leftName}：${d.leftVal} 分 (${leftPct}%)`, 130, y + 60);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = !leftWin ? "#4f46e5" : "#64748b";
-      ctx.font = `${!leftWin ? "700" : "500"} 21px ${fontSans}`;
-      ctx.fillText(`${d.rightName}：${d.rightVal} 分 (${rightPct}%)`, W - 130, y + 60);
-
-      // Dual bar
-      const barX = 130;
-      const barY = y + 78;
-      const barW = W - 260;
-      const barH = 12;
-      const splitW = Math.round((barW * leftPct) / 100);
-
-      const winGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-      winGrad.addColorStop(0, "#4f46e5");
-      winGrad.addColorStop(1, "#0d9488");
-
-      drawRoundRect(ctx, barX, barY, Math.max(8, splitW - 2), barH, 6);
-      ctx.fillStyle = leftWin ? winGrad : "#cbd5e1";
-      ctx.fill();
-
-      drawRoundRect(ctx, barX + splitW + 2, barY, Math.max(8, barW - splitW - 2), barH, 6);
-      ctx.fillStyle = !leftWin ? winGrad : "#cbd5e1";
-      ctx.fill();
-
-      y += 120;
-    }
-
-    // Section 2: Jungian Cognitive Function Stack
-    y += 18;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `700 24px ${fontSans}`;
-    ctx.fillText("荣格认知功能栈（主导 → 劣势）", 104, y);
-    y += 28;
-
-    const cardGap = 16;
-    const cardW = (W - 208 - cardGap * 3) / 4;
-    stack.forEach((fnCode, idx) => {
-      const cx = 104 + idx * (cardW + cardGap);
-      const info = FUNCTION_META[fnCode] || { name: fnCode, desc: "" };
-      drawRoundRect(ctx, cx, y, cardW, 146, 16);
-      ctx.fillStyle = idx === 0 ? "#eef2ff" : "#f8fafc";
-      ctx.fill();
-      ctx.strokeStyle = idx === 0 ? "rgba(79, 70, 229, 0.3)" : "#e2e8f0";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = idx === 0 ? "#4f46e5" : "#64748b";
-      ctx.font = `700 16px ${fontSans}`;
-      ctx.fillText(STACK_ROLES[idx], cx + 18, y + 30);
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = `800 36px ${fontSans}`;
-      ctx.fillText(fnCode, cx + 18, y + 74);
-
-      ctx.fillStyle = "#334155";
-      ctx.font = `700 18px ${fontSans}`;
-      ctx.fillText(info.name, cx + 18, y + 114);
-    });
-
-    // Bottom footer rail
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(104, H - 134);
-    ctx.lineTo(W - 104, H - 134);
-    ctx.stroke();
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    ctx.font = `500 19px ${fontSans}`;
-    ctx.fillText("四组恒等式校验通过（E+I=21 · S+N=26 · T+F=24 · J+P=22）", 104, H - 96);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#4f46e5";
-    ctx.font = `700 20px ${fontSans}`;
-    ctx.fillText("c6si.com/mbti/", W - 104, H - 96);
-
-    const link = document.createElement("a");
-    link.download = `MBTI-${res.typeCode}-c6si.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
-    showToast(`已生成并下载 ${res.typeCode} 高清结果卡片！`);
-  }
-
-  // Question Navigator Modal (grouped by official 4 Form-M parts)
+  // =========================================================================
+  // MODALS: NAVIGATOR + POSTER STUDIO
+  // =========================================================================
   function openNavModal() {
     cancelAutoAdvance();
     const container = $("navGrid");
@@ -971,14 +1191,13 @@
     $("navSummary").textContent = `已答 ${done} 题 · 未答 ${missing} 题`;
     $("btnJumpMissing").style.display = missing > 0 ? "inline-flex" : "none";
 
-    const partOrder = [1, 2, 3, 4];
-    partOrder.forEach((partNum) => {
+    [1, 2, 3, 4].forEach((partNum) => {
       const partQuestions = questions
         .map((q, idx) => ({ q, idx }))
         .filter((item) => item.q.part === partNum);
       if (!partQuestions.length) return;
 
-      const meta = partsMeta[String(partNum)] || { title: `第 ${partNum} 部分`, range: "" };
+      const meta = partsMeta[String(partNum)] || { title: `第 ${partNum} 部分` };
       const partDone = partQuestions.filter(
         ({ q }) => answers[q.id] === "A" || answers[q.id] === "B"
       ).length;
@@ -996,17 +1215,13 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "nav-pill";
-        if (answers[q.id] === "A" || answers[q.id] === "B") {
-          btn.classList.add("done");
-        }
-        if (idx === currentIndex) {
-          btn.classList.add("current");
-        }
+        if (answers[q.id] === "A" || answers[q.id] === "B") btn.classList.add("done");
+        if (idx === currentIndex) btn.classList.add("current");
         btn.textContent = q.id;
         btn.addEventListener("click", () => {
           currentIndex = idx;
           closeNavModal();
-          renderQuestion(false);
+          renderQuestion(null);
         });
         gridEl.appendChild(btn);
       });
@@ -1022,7 +1237,36 @@
     $("navModal").classList.remove("open");
   }
 
-  // Copy helpers
+  function redrawPosterPreview() {
+    if (!lastResultData || !window.MBTI_POSTER) return;
+    const prof = getProfile(lastResultData.typeCode);
+    const quotes = prof.quotes && prof.quotes.length ? prof.quotes : [prof.soulLine];
+    const activeQuote = quotes[((currentQuoteIdx % quotes.length) + quotes.length) % quotes.length];
+    window.MBTI_POSTER.renderPosterToCanvas(
+      $("posterPreviewCanvas"),
+      {
+        result: lastResultData,
+        profile: prof,
+        functionScores: lastFunctionScores || computeFunctionScores(lastResultData),
+        activeQuote
+      },
+      posterThemeMode
+    );
+  }
+
+  function openPosterModal() {
+    if (!lastResultData) return;
+    redrawPosterPreview();
+    $("posterModal").classList.add("open");
+  }
+
+  function closePosterModal() {
+    $("posterModal").classList.remove("open");
+  }
+
+  // =========================================================================
+  // COPY & SHARED URL FLOW
+  // =========================================================================
   function copyText(text, successMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
@@ -1050,7 +1294,6 @@
     document.body.removeChild(ta);
   }
 
-  // Parse shared URL ?r=E.I.S.N.T.F.J.P[&a=16charToken]
   function checkSharedUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -1110,7 +1353,7 @@
         tempCount === questions.length
           ? "检测到您已完成全部 93 题作答记录"
           : `检测到上次未完成的进度（已答 ${tempCount} / 93 题）`;
-      $("btnResume").textContent = tempCount === questions.length ? "查看结果" : "继续作答";
+      $("btnResume").textContent = tempCount === questions.length ? "查看深度报告" : "继续作答";
       banner.classList.add("show");
     } else {
       banner.classList.remove("show");
@@ -1126,10 +1369,11 @@
     }
     isViewingShared = false;
     isReviewingMode = false;
+    milestoneNotified = { 25: false, 50: false, 75: false };
     answers = {};
     currentIndex = 0;
     clearSaved();
-    renderQuestion(false);
+    renderQuestion(null);
     showView("viewQuiz");
   }
 
@@ -1144,17 +1388,21 @@
     isReviewingMode = false;
     answers = saved.answers || {};
     const done = answeredCount();
+    const pct = Math.round((done / questions.length) * 100);
+    milestoneNotified = { 25: pct >= 25, 50: pct >= 50, 75: pct >= 75 };
     if (done === questions.length) {
       showCalculatedResult();
       return;
     }
     const miss = firstUnansweredIndex();
     currentIndex = miss !== -1 ? miss : Math.min(saved.currentIndex || 0, questions.length - 1);
-    renderQuestion(false);
+    renderQuestion(null);
     showView("viewQuiz");
   }
 
-  // Bind Events
+  // =========================================================================
+  // EVENT WIRING
+  // =========================================================================
   function init() {
     loadPrefs();
     const autoChk = $("chkAutoAdvance");
@@ -1166,15 +1414,7 @@
       });
     }
 
-    $("btnStart").addEventListener("click", () => {
-      if (answeredCount() > 0 || loadSaved()) {
-        clearSaved();
-        answers = {};
-        currentIndex = 0;
-      }
-      startFreshTest();
-    });
-
+    $("btnStart").addEventListener("click", startFreshTest);
     $("btnResume").addEventListener("click", resumeSavedTest);
     $("btnDiscardResume").addEventListener("click", () => {
       clearSaved();
@@ -1190,7 +1430,7 @@
       cancelAutoAdvance();
       if (currentIndex > 0) {
         currentIndex -= 1;
-        renderQuestion(true);
+        renderQuestion("prev");
       }
     });
 
@@ -1198,12 +1438,13 @@
       cancelAutoAdvance();
       if (currentIndex < questions.length - 1) {
         currentIndex += 1;
-        renderQuestion(true);
+        renderQuestion("next");
       }
     });
 
     $("btnFinishNow").addEventListener("click", showCalculatedResult);
 
+    // Navigator modal
     $("btnOpenNav").addEventListener("click", openNavModal);
     $("btnCloseNav").addEventListener("click", closeNavModal);
     $("btnJumpMissing").addEventListener("click", () => {
@@ -1211,18 +1452,107 @@
       if (miss !== -1) {
         currentIndex = miss;
         closeNavModal();
-        renderQuestion(false);
+        renderQuestion(null);
       }
     });
     $("navModal").addEventListener("click", (e) => {
       if (e.target === $("navModal")) closeNavModal();
     });
 
+    // Cognitive Radar / Stack tabs
+    $("btnTabRadar").addEventListener("click", () => {
+      $("btnTabRadar").classList.add("active");
+      $("btnTabRadar").setAttribute("aria-selected", "true");
+      $("btnTabStack").classList.remove("active");
+      $("btnTabStack").setAttribute("aria-selected", "false");
+      $("radarPane").classList.remove("hidden");
+      $("stackPane").classList.add("hidden");
+    });
+    $("btnTabStack").addEventListener("click", () => {
+      $("btnTabStack").classList.add("active");
+      $("btnTabStack").setAttribute("aria-selected", "true");
+      $("btnTabRadar").classList.remove("active");
+      $("btnTabRadar").setAttribute("aria-selected", "false");
+      $("stackPane").classList.remove("hidden");
+      $("radarPane").classList.add("hidden");
+    });
+
+    // Blind-box Capsule tabs + interactions
+    $("btnCapsuleShadow").addEventListener("click", () => {
+      $("btnCapsuleShadow").classList.add("active");
+      $("btnCapsuleShadow").setAttribute("aria-selected", "true");
+      $("btnCapsuleQuote").classList.remove("active");
+      $("btnCapsuleQuote").setAttribute("aria-selected", "false");
+      $("capsuleShadowPane").classList.remove("hidden");
+      $("capsuleQuotePane").classList.add("hidden");
+    });
+    $("btnCapsuleQuote").addEventListener("click", () => {
+      $("btnCapsuleQuote").classList.add("active");
+      $("btnCapsuleQuote").setAttribute("aria-selected", "true");
+      $("btnCapsuleShadow").classList.remove("active");
+      $("btnCapsuleShadow").setAttribute("aria-selected", "false");
+      $("capsuleQuotePane").classList.remove("hidden");
+      $("capsuleShadowPane").classList.add("hidden");
+    });
+
+    $("btnRevealShadow").addEventListener("click", () => {
+      $("shadowLocked").classList.add("hidden");
+      $("shadowRevealed").classList.remove("hidden");
+      showToast("隐藏副人格与暗影面具已解锁 ✦");
+    });
+
+    $("btnNextQuote").addEventListener("click", () => {
+      if (!lastResultData) return;
+      currentQuoteIdx += 1;
+      renderQuoteCapsule(getProfile(lastResultData.typeCode));
+    });
+
+    $("btnCopyQuote").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const prof = getProfile(lastResultData.typeCode);
+      const quote = $("dailyQuoteText").textContent || prof.soulLine;
+      copyText(`「${quote}」—— ${prof.code} ${prof.cnTitle} · c6si.com/mbti/`, "专属金句已复制！");
+    });
+
+    // Poster Studio Modal
+    $("btnOpenPoster").addEventListener("click", openPosterModal);
+    $("btnOpenPosterTop").addEventListener("click", openPosterModal);
+    $("btnClosePoster").addEventListener("click", closePosterModal);
+    $("posterModal").addEventListener("click", (e) => {
+      if (e.target === $("posterModal")) closePosterModal();
+    });
+    $("btnPosterLight").addEventListener("click", () => {
+      posterThemeMode = "light";
+      $("btnPosterLight").classList.add("active");
+      $("btnPosterLight").setAttribute("aria-selected", "true");
+      $("btnPosterDark").classList.remove("active");
+      $("btnPosterDark").setAttribute("aria-selected", "false");
+      redrawPosterPreview();
+    });
+    $("btnPosterDark").addEventListener("click", () => {
+      posterThemeMode = "dark";
+      $("btnPosterDark").classList.add("active");
+      $("btnPosterDark").setAttribute("aria-selected", "true");
+      $("btnPosterLight").classList.remove("active");
+      $("btnPosterLight").setAttribute("aria-selected", "false");
+      redrawPosterPreview();
+    });
+    $("btnDownloadPoster").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const canvas = $("posterPreviewCanvas");
+      const link = document.createElement("a");
+      link.download = `MBTI-${lastResultData.typeCode}-${posterThemeMode}-c6si.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast(`已保存 ${lastResultData.typeCode} 专属高清海报（1080×1440）`);
+    });
+
+    // Report controls
     $("btnEditAnswers").addEventListener("click", () => {
       cancelAutoAdvance();
       isReviewingMode = true;
       currentIndex = questions.length - 1;
-      renderQuestion(false);
+      renderQuestion(null);
       showView("viewQuiz");
     });
 
@@ -1234,7 +1564,6 @@
       }
     });
 
-    // Audit table filter tabs
     document.querySelectorAll("#auditFilterTabs .filter-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         const dim = btn.getAttribute("data-dim") || "ALL";
@@ -1247,44 +1576,41 @@
       });
     });
 
-    $("btnDownloadCard").addEventListener("click", () => {
-      if (!lastResultData) return;
-      downloadResultCardPng(lastResultData);
-    });
-
     $("btnCopySummary").addEventListener("click", () => {
       if (!lastResultData) return;
       const r = lastResultData;
       const t = r.totals;
-      const prof = profiles[r.typeCode] || { name: "" };
-      const stack = (COGNITIVE_STACKS[r.typeCode] || []).join(" → ");
+      const prof = getProfile(r.typeCode);
+      const stack = (stacksMap[r.typeCode] || []).join(" → ");
       const shareUrl = buildShareUrl(r);
       const summaryText = [
-        `【MBTI 性格倾向量表 (Form-M 93题) 测评结果】`,
-        `人格类型：${r.typeCode}（${prof.name}）`,
+        `【MBTI 性格倾向量表 (Form-M 93题) 深度报告】`,
+        `人格类型：${r.typeCode} · ${prof.cnTitle}（${prof.enTitle}）`,
+        `灵魂画像：${prof.soulLine}`,
         `认知功能栈：${stack}`,
         `——————————————`,
         `• 外向 E (${t.E}) vs 内向 I (${t.I})  [E+I=21 ✓] → ${r.dichotomies[0].winner}`,
         `• 实感 S (${t.S}) vs 直觉 N (${t.N})  [S+N=26 ✓] → ${r.dichotomies[1].winner}`,
         `• 思考 T (${t.T}) vs 情感 F (${t.F})  [T+F=24 ✓] → ${r.dichotomies[2].winner}`,
         `• 判断 J (${t.J}) vs 知觉 P (${t.P})  [J+P=22 ✓] → ${r.dichotomies[3].winner}`,
-        `完整报告：${shareUrl}`
+        `专属报告链接：${shareUrl}`
       ].join("\n");
-      copyText(summaryText, "已复制文字版测评结果，可直接粘贴发送！");
+      copyText(summaryText, "已复制深度文字版结果，可直接发微信！");
     });
 
     $("btnShareLink").addEventListener("click", () => {
       if (!lastResultData) return;
-      const url = buildShareUrl(lastResultData);
-      copyText(url, "已复制专属结果链接（含完整计分明细），发给好友即可查看！");
+      copyText(buildShareUrl(lastResultData), "已复制专属深度报告链接，发给好友即可查看！");
     });
 
-    $("btnPrint").addEventListener("click", () => {
-      window.print();
-    });
+    $("btnPrint").addEventListener("click", () => window.print());
 
-    // Keyboard support for desktop users
+    // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
+      if ($("posterModal").classList.contains("open")) {
+        if (e.key === "Escape") closePosterModal();
+        return;
+      }
       if ($("navModal").classList.contains("open")) {
         if (e.key === "Escape") closeNavModal();
         return;
@@ -1297,10 +1623,10 @@
         handleSelectOption("A");
       } else if (key === "b" || key === "2") {
         handleSelectOption("B");
-      } else if (e.key === "ArrowLeft" && currentIndex > 0) {
+      } else if (key === "ArrowLeft" && currentIndex > 0) {
         cancelAutoAdvance();
         currentIndex -= 1;
-        renderQuestion(true);
+        renderQuestion("prev");
       } else if (
         e.key === "ArrowRight" &&
         currentIndex < questions.length - 1 &&
@@ -1308,7 +1634,7 @@
       ) {
         cancelAutoAdvance();
         currentIndex += 1;
-        renderQuestion(true);
+        renderQuestion("next");
       } else if (e.key === "Enter" && answeredCount() === questions.length) {
         showCalculatedResult();
       }
