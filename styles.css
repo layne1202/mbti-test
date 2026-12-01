@@ -403,10 +403,11 @@ input:focus-visible {
 
 .welcome-title {
   margin: 0;
-  font-size: clamp(2.4rem, 5.6vw, 4rem);
+  font-size: clamp(2.05rem, 5.4vw, 4rem);
   font-weight: 800;
   letter-spacing: -0.035em;
-  line-height: 1.12;
+  line-height: 1.15;
+  text-wrap: balance;
   color: var(--ink-primary);
 }
 
